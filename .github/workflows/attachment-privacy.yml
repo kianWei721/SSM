@@ -1,0 +1,49 @@
+name: Attachment privacy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  document-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check tracked Word sample metadata
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import xml.etree.ElementTree as ET
+          ns = {
+              "dc": "http://purl.org/dc/elements/1.1/",
+              "cp": "http://schemas.openxmlformats.org/package/2006/metadata/core-properties",
+          }
+          files = sorted(Path("WebContent/uploadhetong").rglob("*.docx"))
+          failures = 0
+          for path in files:
+              try:
+                  with ZipFile(path) as archive:
+                      if archive.testzip() is not None:
+                          raise ValueError("CRC failure")
+                      props = ET.fromstring(archive.read("docProps/core.xml"))
+                      ET.fromstring(archive.read("word/document.xml"))
+                      if any((props.findtext(tag, default="", namespaces=ns) or "").strip()
+                             for tag in ("dc:creator", "cp:lastModifiedBy")):
+                          failures += 1
+              except Exception:
+                  failures += 1
+          print(f"Word documents checked: {len(files)}; invalid or nonempty author metadata: {failures}")
+          if failures:
+              raise SystemExit(1)
+          PY

@@ -341,7 +341,13 @@ public class MyUserController {
 		
 		@RequestMapping(value="back/updateMyuser.do",produces="text/html;charset=UTF-8")
 		@ResponseBody
-		public String  updateMyuser(Myuser  myuser,HttpServletRequest request){ 
+		public String  updateMyuser(Myuser  myuser,HttpServletRequest request){
+            if (!AccountAccess.isAdmin(currentUser(request)) || myuser.getUid() == null) {
+                throw new AccessDenied();
+            }
+            if (myuser.getPwd() != null && myuser.getPwd().isEmpty()) {
+                myuser.setPwd(null);
+            } 
 			
 			MyuserQuery cq=new MyuserQuery();
 			    cq.createCriteria().andUidEqualTo(myuser.getUid());
@@ -360,26 +366,30 @@ public class MyUserController {
 			  return json.toString();
 		}
 	 
-		@RequestMapping(value="back/updatepwd.do",produces="text/html;charset=UTF-8")
-		@ResponseBody
-		public String  updatepwd(Myuser  myuser,HttpServletRequest request){ 
-			String msg="操作失败";
-			MyuserQuery cq=new MyuserQuery();
-			    cq.createCriteria().andUidEqualTo(myuser.getUid()) ;
-			  int result=   md.updateByExampleSelective(myuser, cq);
-	           if(result>0){
-	                msg="操作成功";
-	           } 
-	           //将要被返回到客户端的对象
-		          JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg",msg ); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();
-		}
-       
-		@RequestMapping("back/topwdMyuser.do")
+		@RequestMapping(value="back/updatepwd.do", method=RequestMethod.POST, produces="text/html;charset=UTF-8")
+        @ResponseBody
+        public String updatepwd(Myuser myuser, @RequestParam("oldPwd") String oldPwd, HttpServletRequest request) {
+            requireOwner(request, myuser.getUid());
+            Myuser existing = md.selectByPrimaryKey(myuser.getUid());
+            JSONObject json = new JSONObject();
+            if (existing == null || existing.getPwd() == null || !existing.getPwd().equals(oldPwd)
+                    || myuser.getPwd() == null || myuser.getPwd().isEmpty()) {
+                json.accumulate("success", "error");
+                json.accumulate("msg", "原密码不正确或新密码为空");
+                return json.toString();
+            }
+            Myuser passwordOnly = new Myuser();
+            passwordOnly.setUid(existing.getUid());
+            passwordOnly.setPwd(myuser.getPwd());
+            boolean updated = md.updateByPrimaryKeySelective(passwordOnly) > 0;
+            json.accumulate("success", updated ? "success" : "error");
+            json.accumulate("msg", updated ? "操作成功" : "操作失败");
+            return json.toString();
+        }
+
+        @RequestMapping("back/topwdMyuser.do")
 	   	  public String  showMyuser(Integer uid,HttpServletRequest  request){
+                requireOwner(request, uid);
 				Myuser g=    md.selectByPrimaryKey(uid);
 			   		     request.setAttribute("g", g);  
 			   		     return "myuserpwdUpdate.jsp"; 

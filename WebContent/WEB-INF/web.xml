@@ -35,4 +35,12 @@
         <filter-name>Charact</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
+    <filter>
+        <filter-name>backOfficeAccess</filter-name>
+        <filter-class>com.security.BackOfficeAccessFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>backOfficeAccess</filter-name>
+        <url-pattern>/back/*</url-pattern>
+    </filter-mapping>
 </web-app>

@@ -2,7 +2,7 @@
 
 房产交易与经纪业务管理平台 · Java 17 / Spring Boot 4.1 / MyBatis / JSP
 
-> 历史项目现代化重构（0.2.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前仍使用历史数据库结构和明文密码机制，完整授权、安全及端到端验证未完成，不可公开部署。
+> 历史项目现代化重构（0.3.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前新增/修改密码均使用 BCrypt；历史明文兼容默认关闭。仍缺少完整资源级授权与 CSRF，不可公开部署。
 
 ## 业务模块
 
@@ -26,7 +26,7 @@ src/com/dao/                        MyBatis DAO
 src/com/mapper/                     SQL 映射
 src/com/pojo/                       实体及查询条件
 src/com/security/                   账号角色、归属及后台入口检查
-src/com/service/                    外置文件存储
+src/com/service/                    账号业务服务、外置文件存储
 src/com/config/                     MVC 配置
 src/application.yml                 应用配置
 WebContent/                         JSP 与静态资源
@@ -54,6 +54,7 @@ Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变
 | DB_MAX_POOL_SIZE | Hikari 连接池上限，默认 20 |
 | APP_STORAGE_ROOT | 外置上传目录，默认 ./data/uploads |
 | SERVER_ADDRESS / SERVER_PORT | 默认 127.0.0.1 / 8080 |
+| ALLOW_LEGACY_PLAINTEXT | 默认 false；仅受控迁移时显式启用 |
 
 原图片和合同样例不打入 WAR。历史数据如需迁移，将可信图片文件复制到 APP_STORAGE_ROOT/images，将合同模板复制到 APP_STORAGE_ROOT/contracts，保留数据库路径引用。新文件采用随机名称；图像检查仅为格式签名识别，不是完整内容扫描，合同仅限制扩展名并作为附件下载。
 
@@ -66,4 +67,12 @@ Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变
 - 保留原有 JSP 页面和 .do 路由；未进行前端重写。
 - 增加账号角色、分页、后台入口、文件存储和 Mapper 运行验证用例。
 
-完整业务、JSP 渲染和数据库兼容性仍需实际验证。后续见 [工程化路线图](docs/modernization.md)。
+## 账号安全与验收
+
+- AccountService 负责登录、注册、密码变更、管理员更新、归属校验和事务边界。
+- 新密码使用 BCrypt cost 12；会话与账号展示对象不保留密码字段。
+- 登录成功轮换 session ID，主动修改自己的密码后注销当前会话。
+- 历史明文密码默认拒绝；受控迁移时可显式启用兼容并在成功认证后原子升级。
+- 迁移前应检查 myuser.pwd 至少能容纳 60 字符（建议 VARCHAR(255)），以及 (login, role) 唯一约束。详见 [账号迁移说明](docs/account-migration.md)。
+
+本次作品集验收以 Maven CI、单元测试、H2 Mapper 与账号服务集成测试为准；真实 MySQL 和旧 JSP 全量端到端验证不作为交付门槛，仍未声明生产可用。后续见 [工程化路线图](docs/modernization.md)。

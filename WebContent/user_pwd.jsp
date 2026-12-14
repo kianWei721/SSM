@@ -33,7 +33,7 @@
         <tr>
         <th>新密码：</th>
         <td>
-        <input class="inp inw" type="password" id="pwd" name="pwd"   placeholder="不少于1位">
+        <input class="inp inw" type="password" id="pwd" name="pwd" minlength="8" maxlength="72" placeholder="至少8个字符">
         </td>
         </tr>
         <tr>

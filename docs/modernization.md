@@ -8,12 +8,12 @@ Maven、配置外置、分页及账号权限修复。首次 CI 因遗留 MySQL 5
 
 Java 17 / Spring Boot 4.1 / MyBatis Starter / Jakarta Servlet / HikariCP；替换 XML 启动配置、旧 JSON 库、手工 JAR。文件外置存储及测试夹具。保留 JSP 和 .do 路由以缩小迁移范围。
 
-验收要求：Maven verify 成功、WAR 启动、真实测试库兼容性与 JSP/业务流程通过。CI 以实际 Actions 结果为准。
+本次作品集验收：Maven verify、单元测试、H2 集成测试及 WAR 构建成功。真实 MySQL 和旧 JSP 全量端到端验证按范围决定不作为本次门槛，生产部署仍需单独验收。CI 以实际 Actions 结果为准。
 
 ## Phase 3 — 业务与安全
 
 - 恢复真实数据库结构，建立脱敏 schema、约束及迁移脚本。
-- BCrypt 或 Argon2id 密码迁移与重置机制、会话固定防护、CSRF 与完整 RBAC。
+- 账号服务、BCrypt、显式历史密码迁移及登录会话轮换已实现；继续完善 CSRF、完整 RBAC、密码重置审计和跨会话失效。
 - 按资源授权房源、预约、关注、评论、合同；确认合同是否公开模板。
 - 上传完整内容验证、容量配额、恶意文档扫描和下载策略。
 - 检查动态 SQL 来源；提取 Service、DTO、事务边界、统一错误响应。

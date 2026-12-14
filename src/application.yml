@@ -28,5 +28,7 @@ management:
       exposure:
         include: health
 app:
+  auth:
+    allow-legacy-plaintext: ${ALLOW_LEGACY_PLAINTEXT:false}
   storage:
     root: ${APP_STORAGE_ROOT:./data/uploads}

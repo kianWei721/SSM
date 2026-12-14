@@ -79,7 +79,7 @@ public class Myuser extends Page implements Serializable {
     }
 
     public void setPwd(String pwd) {
-        this.pwd = pwd == null ? null : pwd.trim();
+        this.pwd = pwd;
     }
 
     public String getRole() {

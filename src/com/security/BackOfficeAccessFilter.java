@@ -19,8 +19,7 @@ public class BackOfficeAccessFilter implements Filter {
         "/back/baikeAdd.jsp", "/back/baikeList.jsp", "/back/baikeUpdate.jsp",
         "/back/showHetong.do", "/back/addHetong.do", "/back/delHetong.do",
         "/back/hetongAdd.jsp", "/back/hetongList.jsp",
-        "/back/showYuyue.do", "/back/showFangyuan.do",
-        "/back/updateFangyuantongguo.do", "/back/tongji.jsp",
+        "/back/showYuyue.do", "/back/showFangyuan.do", "/back/tongji.jsp",
         "/back/ajaxtongjifangyuanshuliang.do"
     ));
 

@@ -24,3 +24,7 @@ Java 17 / Spring Boot 4.1 / MyBatis Starter / Jakarta Servlet / HikariCP；替�
 Vue 3 + TypeScript 前后端分离、运营后台与房源门户、可观测性、Docker Compose、演示数据和端到端测试。
 
 当前不是生产就绪版本。轮换曾出现在旧提交中的数据库凭据；历史记录未被改写。
+
+## Phase 4A — 核心领域切片
+
+房源和预约状态机、服务层、行级锁及条件更新、资源权限校验、REST API 和 H2 集成用例。旧页面只保留兼容适配，未做全部端到端验收。下一步完善管理端 API 与 Vue 前端。

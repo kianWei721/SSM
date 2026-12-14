@@ -230,7 +230,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                  var xx="";
                $.ajax({
                    url: "delYuyue.do",
-                   type: "GET",
+                   type: "POST",
                    data: "ids="+id,
                    dataType: "json",
                    beforeSend: function ()
@@ -278,7 +278,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
     	// alert(ids.toString());
     	  $.ajax({
               url: "delMyuser.do",
-              type: "GET",
+              type: "POST",
               data: "ids="+ids.toString(),
               dataType: "json",
               beforeSend: function ()
@@ -321,7 +321,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
              var xx="";
                $.ajax({
                    url: "delYuyue.do",
-                   type: "GET",
+                   type: "POST",
                    data: "ids="+ids.toString(),
                    dataType: "json",
                    beforeSend: function ()

@@ -131,7 +131,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
      var form = $("#myform");
      $.ajax({
          url: form.attr("action"),
-         type: form.attr("mathod"),
+         type: "POST",
          data: form.serialize(),
          dataType: "json",
          beforeSend: function ()

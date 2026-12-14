@@ -38,6 +38,13 @@ import java.util.LinkedHashMap;
 
 @Controller
 public class YuYueController {
+    @Autowired private com.service.EstateService estate;
+
+    private Myuser actor(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
+    }
+
     @Autowired
 	private MyuserDao  md;
     
@@ -47,22 +54,13 @@ public class YuYueController {
     @Autowired
 	private YuyueDao  yd; 
     
-@RequestMapping(value="yuyueadd.do")//添加信息 
-public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
-		String msg="操作成功";
-		yuyue.setCreatetime(new Date());
-	 int result=   yd.insertSelective(yuyue);
-		 if(result==0){
-			  msg="添加失败";
-		 } 
-	msg=  "<script>alert('"+msg+"')</script>"; 
-	
-	return "toshowFangyuan.do?fid="+yuyue.getFid();
-} 
-    
-    
+@org.springframework.web.bind.annotation.PostMapping("yuyueadd.do")
+    public String addfrontYuyue(Yuyue input, HttpServletRequest request) {
+        estate.requestAppointment(actor(request), input.getFid(), input.getTel(), input.getYmessage());
+        return "redirect:toshowFangyuan.do?fid=" + input.getFid();
+    }
 
-	 @RequestMapping("showmyyuyue.do")
+    @RequestMapping("showmyyuyue.do")
 		public  String  showmyyuyue( Yuyue   yuyue  ,HttpServletRequest request){
 	    	YuyueQuery  mq=new YuyueQuery();
 	    	Myuser user=  (Myuser)request.getSession().getAttribute("dangqianyonghu");
@@ -131,7 +129,13 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
    		     for(Fangyuan f:flist){
    		    	 ilist.add(f.getFid());
    		     }
-   		  c.andFidIn(ilist) ;
+   		  if (ilist.isEmpty()) {
+            yuyue.setTotalCount(0);
+            request.setAttribute("pager", yuyue);
+            request.setAttribute("list", java.util.List.of());
+            return "yuyuemyList.jsp";
+        }
+        c.andFidIn(ilist);
    		    
    		    mq.setPageNo(yuyue.getCurrentPage());
    		    mq.setPageSize(yuyue.getSize());
@@ -148,73 +152,38 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
     
     
  
-		@RequestMapping(value="back/addYuyue.do",produces="application/json")//添加信息
-		@ResponseBody
-	public  Map<String, Object>  addYuyue(Yuyue  yuyue ,HttpServletRequest request){
-			String msg="操作成功";
-			yuyue.setCreatetime(new Date());
-		 int result=   yd.insertSelective(yuyue);
-			 if(result==0){
-				  msg="添加失败";
-			 }
-		 
-		 Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", msg); 
+		@org.springframework.web.bind.annotation.PostMapping(value="back/addYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> addYuyue(Yuyue input, HttpServletRequest request) {
+        estate.requestAppointment(actor(request), input.getFid(), input.getTel(), input.getYmessage());
+        return Map.of("success","success","msg","预约已提交");
+    }
 
-			   return json; 
-	       
-	} 
-		
-	
-		@RequestMapping(value="back/delYuyue.do",produces="application/json") //删除信息
-		@ResponseBody
-   public Map<String, Object>  delYuyue(Integer[]  ids ,HttpServletRequest  request){
+    @org.springframework.web.bind.annotation.PostMapping(value="back/delYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> delYuyue(Integer[] ids, HttpServletRequest request) {
+        estate.cancelAll(actor(request), ids);
+        return Map.of("success","success","msg","预约已取消");
+    }
 
-			String msg="操作成功";
-			if(ids!=null&&ids.length>0){
-			try{
-				YuyueQuery gq=new YuyueQuery();
-				   gq.createCriteria().andYidIn(Arrays.asList(ids));
-				   yd.deleteByExample(gq);  
-			}catch(Exception e){
-				msg="数据存在依赖关系不能删除请删除新增加的信息";
-			}
-			}
-			
-			Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", msg); 
-
-			  return json;
-   }
-		@RequestMapping("back/toupdateYuyue.do")
+    @RequestMapping("back/toupdateYuyue.do")
    	  public String  showOneYuyue(Integer yid,HttpServletRequest  request){
-			Yuyue g=    yd.selectByPrimaryKey(yid);
+			Yuyue g = estate.appointment(actor(request), yid);
 		   		     request.setAttribute("g", g);  
 		   		     return "yuyueUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateYuyue.do",produces="application/json")
-		@ResponseBody
-		public Map<String, Object>  updateYuyue(Yuyue  yuyue,HttpServletRequest request){ 
-			
-			YuyueQuery cq=new YuyueQuery();
-			    cq.createCriteria().andYidEqualTo(yuyue.getYid());
-			    yuyue.setReceivetime(new Date());//回复时间
-			  int result=   yd.updateByExampleSelective(yuyue, cq);
+		@org.springframework.web.bind.annotation.PostMapping(value="back/updateYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> updateYuyue(Yuyue input, HttpServletRequest request) {
+        com.domain.AppointmentStatus next;
+        try { next = com.domain.AppointmentStatus.from(input.getStatus()); }
+        catch (IllegalArgumentException e) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST); }
+        estate.decide(actor(request), input.getYid(), next, input.getReceive());
+        return Map.of("success","success","msg","操作成功");
+    }
 
-	          //将要被返回到客户端的对象
-	          Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", "操作成功"); 
-
-			  return json;
-		}
-	 
-		 
- 
-		@InitBinder
+    @InitBinder
 		public void init(WebDataBinder binder) {
 		binder.registerCustomEditor(Date.class, new CustomDateEditor(new SimpleDateFormat("yyyy-MM-dd"), true));
 		}    	

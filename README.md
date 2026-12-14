@@ -2,7 +2,7 @@
 
 房产交易与经纪业务管理平台 · Java 17 / Spring Boot 4.1 / MyBatis / JSP
 
-> 历史项目现代化重构（0.3.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前新增/修改密码均使用 BCrypt；历史明文兼容默认关闭。仍缺少完整资源级授权与 CSRF，不可公开部署。
+> 历史项目现代化重构（0.4.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前新增/修改密码均使用 BCrypt；历史明文兼容默认关闭。仍缺少完整资源级授权与 CSRF，不可公开部署。
 
 ## 业务模块
 
@@ -76,3 +76,7 @@ Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变
 - 迁移前应检查 myuser.pwd 至少能容纳 60 字符（建议 VARCHAR(255)），以及 (login, role) 唯一约束。详见 [账号迁移说明](docs/account-migration.md)。
 
 本次作品集验收以 Maven CI、单元测试、H2 Mapper 与账号服务集成测试为准；真实 MySQL 和旧 JSP 全量端到端验证不作为交付门槛，仍未声明生产可用。后续见 [工程化路线图](docs/modernization.md)。
+
+## 核心领域 API
+
+房源发布、审核、下架、成交以及看房预约申请、同意、拒绝、取消由 EstateService 统一处理；详情及预约使用专用响应 DTO。详见 [API 与状态机](docs/estate-api.md)。

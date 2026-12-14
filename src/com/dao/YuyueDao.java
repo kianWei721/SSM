@@ -27,4 +27,7 @@ public interface YuyueDao {
     int updateByPrimaryKeySelective(Yuyue record);
 
     int updateByPrimaryKey(Yuyue record);
+
+    @org.apache.ibatis.annotations.Update("UPDATE yuyue SET status = #{next}, receive = #{reply}, receivetime = CURRENT_TIMESTAMP WHERE yid = #{id} AND (status = '申请' OR status IS NULL)")
+    int decide(@Param("id") Integer id, @Param("next") String next, @Param("reply") String reply);
 }

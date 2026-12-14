@@ -37,6 +37,21 @@ import java.util.LinkedHashMap;
 
 @Controller
 public class FangYuanController {
+    @Autowired private com.service.EstateService estate;
+
+    private Myuser actor(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
+    }
+
+    private String uploadPictures(MultipartFile[] files) {
+        if (files == null) return null;
+        var names = new java.util.ArrayList<String>();
+        for (MultipartFile file : files) if (file != null && !file.isEmpty())
+            names.add("uploadimg/" + storage.storeImage(file));
+        return names.isEmpty() ? null : String.join(",", names);
+    }
+
     @Autowired
     private FileStorage storage;
 
@@ -225,55 +240,14 @@ public class FangYuanController {
 	
     
 	
-	@RequestMapping(value="addfrontFangyuan.do")//添加信息 
-public  String  addfrontFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-		String msg="操作成功";
+	@org.springframework.web.bind.annotation.PostMapping("addfrontFangyuan.do")
+    public String addfrontFangyuan(@RequestParam(value="files", required=false) MultipartFile[] files, Fangyuan input, HttpServletRequest request) {
+        Myuser user = com.service.EstateService.requireActor(actor(request));
+        estate.publish(user, input, uploadPictures(files));
+        return "redirect:showfrontFangyuan.do?uid=" + user.getUid();
+    }
 
-
-		  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-		  if(user==null){  
-			  return "login.jsp";  
-		   } 
-		  
-		  
-		  String pics="";
-		  if(files!=null||files.length>0){
-			  for(int i=0;i<files.length;i++){
-				  MultipartFile file=files[i];
-				  if(!file.isEmpty()){
-					   String fname = storage.storeImage(file); 
-					    if(i!=files.length-1){
-					    pics+="uploadimg/"+fname+",";
-					    }else{
-					     pics+="uploadimg/"+fname;
-					    }
-					    
-					  }   
-			  } 
-			  fangyuan.setPics(pics);  
-		  }else{
-			  fangyuan.setPics(null);
-		  }
-		 
-		  fangyuan.setCreatetime(new Date());
-		  fangyuan.setFaburenid(user.getUid());//发布房源的人就是当前登录的人id 
-		  //如果发布人是管理员或者用户本人发布则不需要审核直接发布出来  
-		  if( fangyuan.getWeituorenid().equals(user.getUid())){
-			  fangyuan.setStatus("未成交");
-		  }else{
-			  fangyuan.setStatus("委托审核")	;
-		  }
-		  
-		  
-	 int result=   fd.insertSelective(fangyuan);
-		 if(result==0){
-			  msg="添加失败";
-		 }
-	     return "redirect:showfrontFangyuan.do?uid="+user.getUid();//查看我的房源信息
-}
-	
-	
-	@RequestMapping("tofrontAddFangyuan.do")
+    @RequestMapping("tofrontAddFangyuan.do")
 	public String tofrontAddFangyuan(HttpServletRequest request){
 		  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){ 
@@ -294,46 +268,13 @@ public  String  addfrontFangyuan(@RequestParam("files") MultipartFile [] files,F
 	}
 	
 	
-	@RequestMapping(value="delmyFangyuan.do") //删除信息
-	 
-public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
-		 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-		  if(user==null){  
-			  return "login.jsp";  
-		   } 
-		   
-		
-		String msg="操作成功";
-		if(ids!=null&&ids.length>0){
-		try{
-			FangyuanQuery gq=new FangyuanQuery();
-			   gq.createCriteria().andFidIn(Arrays.asList(ids));
-			   fd.deleteByExample(gq);  
-		}catch(Exception e){
-			msg="数据存在依赖关系不能删除请删除新增加的信息";
-		}
-		} 
-		 
-           return "redirect:showfrontFangyuan.do?uid="+user.getUid();//查看我的房源信息
-}
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    /////////////////////后端处理/////////////////////////////////////////////////////////////////   
-    
-    
-    
-    
+	@org.springframework.web.bind.annotation.PostMapping("delmyFangyuan.do")
+    public String delmyFangyuan(Integer[] ids, HttpServletRequest request) {
+        Myuser user = com.service.EstateService.requireActor(actor(request));
+        estate.withdrawAll(user, ids);
+        return "redirect:showfrontFangyuan.do?uid=" + user.getUid();
+    }
+
     @RequestMapping("back/showFangyuan.do")
 	public  String  showFangyuan( Fangyuan   fangyuan  ,HttpServletRequest request){
     	FangyuanQuery  mq=new FangyuanQuery();
@@ -409,67 +350,15 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
     
     
     
-		@RequestMapping(value="back/addFangyuan.do",produces="application/json")//添加信息
-		@ResponseBody
-	public  Map<String, Object>  addFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-			String msg="操作成功";
+		@org.springframework.web.bind.annotation.PostMapping(value="back/addFangyuan.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> addFangyuan(@RequestParam(value="files", required=false) MultipartFile[] files, Fangyuan input, HttpServletRequest request) {
+        Myuser user = com.service.EstateService.requireActor(actor(request));
+        estate.publish(user, input, uploadPictures(files));
+        return Map.of("success","success","msg","操作成功");
+    }
 
-
-			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-			  if(user==null){ 
-				  Map<String, Object> json = new LinkedHashMap<>();
-		          json.put("success", "success");
-		          json.put("msg", "登录超时请重新登录"); 
-		          json.put("url", "login.jsp"); 
-
-				  return json;  
-			   } 
-			  
-			  
-			  String pics="";
-			  if(files!=null||files.length>0){
-				  for(int i=0;i<files.length;i++){
-					  MultipartFile file=files[i];
-					  if(!file.isEmpty()){
-						   String fname = storage.storeImage(file); 
-						    if(i!=files.length-1){
-						    pics+="uploadimg/"+fname+",";
-						    }else{
-						     pics+="uploadimg/"+fname;
-						    }
-						    
-						  }   
-				  } 
-				  fangyuan.setPics(pics);  
-			  }else{
-				  fangyuan.setPics(null);
-			  }
-			 
-			  fangyuan.setCreatetime(new Date());
-			  fangyuan.setFaburenid(user.getUid());//发布房源的人就是当前登录的人id 
-			  //如果发布人是管理员或者用户本人发布则不需要审核直接发布出来  
-			  if(user.getRole().equals("管理员")|| fangyuan.getWeituorenid().equals(user.getUid())){
-				  fangyuan.setStatus("未成交");
-			  }else{
-				  fangyuan.setStatus("委托审核")	;
-			  }
-			  
-			  
-		 int result=   fd.insertSelective(fangyuan);
-			 if(result==0){
-				  msg="添加失败";
-			 }
-		 
-		 Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", msg); 
-
-			   return json; 
-	        // return "result.jsp";
-	}
-		
-		
-		@RequestMapping("back/toAddFangyuan.do")
+    @RequestMapping("back/toAddFangyuan.do")
 		public String toAdd(HttpServletRequest request){
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
@@ -501,28 +390,14 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 		
 		
 	
-		@RequestMapping(value="back/delFangyuan.do",produces="application/json") //删除信息
-		@ResponseBody
-   public Map<String, Object>  delFangyuan(Integer[]  ids ,HttpServletRequest  request){
+		@org.springframework.web.bind.annotation.PostMapping(value="back/delFangyuan.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> delFangyuan(Integer[] ids, HttpServletRequest request) {
+        estate.withdrawAll(actor(request), ids);
+        return Map.of("success","success","msg","房源已下架");
+    }
 
-			String msg="操作成功";
-			if(ids!=null&&ids.length>0){
-			try{
-				FangyuanQuery gq=new FangyuanQuery();
-				   gq.createCriteria().andFidIn(Arrays.asList(ids));
-				   fd.deleteByExample(gq);  
-			}catch(Exception e){
-				msg="数据存在依赖关系不能删除请删除新增加的信息";
-			}
-			}
-			
-			Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", msg); 
-
-			  return json;
-   }
-		@RequestMapping("back/toupdateFangyuan.do")
+    @RequestMapping("back/toupdateFangyuan.do")
    	  public String  showOneFangyuan(Integer fid,HttpServletRequest  request){
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
@@ -539,89 +414,27 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 
 			request.setAttribute("mlist", list);//用户列表
 			
-			Fangyuan g=    fd.selectByPrimaryKey(fid);
+			Fangyuan g = estate.manageable(actor(request), fid);
 		   		     request.setAttribute("g", g);  
 		   		     return "fangyuanUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateFangyuan.do",produces="application/json")
-		@ResponseBody
-		public Map<String, Object>  updateFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-			String msg="操作成功";
+		@org.springframework.web.bind.annotation.PostMapping(value="back/updateFangyuan.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> updateFangyuan(@RequestParam(value="files", required=false) MultipartFile[] files, Fangyuan input, HttpServletRequest request) {
+        estate.manageable(actor(request), input.getFid());
+        estate.edit(actor(request), input.getFid(), input, uploadPictures(files));
+        return Map.of("success","success","msg","资料已更新");
+    }
 
+    @org.springframework.web.bind.annotation.PostMapping("back/updateFangyuantongguo.do")
+    public String updateFangyuantongguo(Fangyuan input, HttpServletRequest request) {
+        estate.transition(actor(request), input.getFid(), com.domain.ListingStatus.AVAILABLE);
+        request.setAttribute("msg", "审核通过");
+        return "result.jsp";
+    }
 
-			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-			  if(user==null){ 
-				  Map<String, Object> json = new LinkedHashMap<>();
-		          json.put("success", "success");
-		          json.put("msg", "登录超时请重新登录"); 
-		          json.put("url", "login.jsp"); 
-
-				  return json;  
-			   } 
-			  
-			 // System.out.println("1111111"+fangyuan.getPics());
-			  //System.out.println(files);
-			  String pics="";
-			  if(files!=null&&files.length>0){
-				  for(int i=0;i<files.length;i++){
-					  MultipartFile file=files[i];
-					  if(!file.isEmpty()){
-						   String fname = storage.storeImage(file); 
-						    if(i!=files.length-1){
-						    pics+="uploadimg/"+fname+",";
-						    }else{
-						     pics+="uploadimg/"+fname;
-						    } 
-						    
-						  }   
-				  } 
-				  if(!pics.equals("")){
-				  fangyuan.setPics(pics);
-				  }  
-			  }else{
-				  fangyuan.setPics(null);
-			  }
-			   
-			
-			
-			FangyuanQuery cq=new FangyuanQuery();
-			    cq.createCriteria().andFidEqualTo(fangyuan.getFid());
-			  int result=   fd.updateByExampleSelective(fangyuan, cq);
-
-	        //  return "redirect:showFangyuan.do";
-	           
-	        
-	          //将要被返回到客户端的对象
-	          Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", "操作成功"); 
-
-			  return json;
-		}
-	 
-		@RequestMapping(value="back/updateFangyuantongguo.do") //审核通过功能
-		public String  updateFangyuantongguo(Fangyuan  fangyuan,HttpServletRequest request){ 
-			
-			FangyuanQuery cq=new FangyuanQuery();
-			    cq.createCriteria().andFidEqualTo(fangyuan.getFid());
-			    fangyuan.setStatus("未成交");//已成交 未成交 委托审核
-			  int result=   fd.updateByExampleSelective(fangyuan, cq);
-
-	          request.setAttribute("msg", "操作成功了");
-	           return "result.jsp";
-	          
-	          
-	        
-	        /*  //将要被返回到客户端的对象
-	          Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", "操作成功"); 
-
-			  return json;*/
-		}
-		
-		@RequestMapping(value="back/ajaxtongjifangyuanshuliang.do",produces="application/json")
+    @RequestMapping(value="back/ajaxtongjifangyuanshuliang.do",produces="application/json")
 		@ResponseBody
 		public Map<String, Object>  ajaxtongjifangyuanshuliang(Fangyuan  fangyuan ,HttpServletRequest request){
 			String msg="操作成功";

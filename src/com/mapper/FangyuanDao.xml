@@ -24,7 +24,7 @@
       <association property="weituoren" column="weituorenid" select="getbyuid"></association>
   </resultMap>
   <select id="getbyuid" resultType="com.pojo.Myuser">
-     select * from myuser where uid=#{uid}
+     select uid, name, sex, tel, pic, login, role from myuser where uid=#{uid}
   </select>
   
   <sql id="Example_Where_Clause" >
@@ -144,7 +144,7 @@
       #{xujiacount,jdbcType=INTEGER}, #{pics,jdbcType=VARCHAR}, #{area,jdbcType=VARCHAR}
       )
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Fangyuan" >
+  <insert id="insertSelective" parameterType="com.pojo.Fangyuan" useGeneratedKeys="true" keyProperty="fid">
     insert into fangyuan
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="fid != null" >

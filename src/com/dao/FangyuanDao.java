@@ -27,4 +27,13 @@ public interface FangyuanDao {
     int updateByPrimaryKeySelective(Fangyuan record);
 
     int updateByPrimaryKey(Fangyuan record);
+
+    @org.apache.ibatis.annotations.Select("SELECT fid FROM fangyuan WHERE fid = #{fid} FOR UPDATE")
+    Integer lockById(@Param("fid") Integer fid);
+
+    @org.apache.ibatis.annotations.Update("UPDATE fangyuan SET status = #{next} WHERE fid = #{fid} AND status = #{expected}")
+    int transition(@Param("fid") Integer fid, @Param("expected") String expected, @Param("next") String next);
+
+    @org.apache.ibatis.annotations.Update("UPDATE fangyuan SET xujiacount = COALESCE(xujiacount, 0) + 1 WHERE fid = #{fid} AND status = '未成交'")
+    int report(@Param("fid") Integer fid);
 }

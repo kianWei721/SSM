@@ -8,9 +8,7 @@ import com.util.Page;
 public class Yuyue  extends Page  implements Serializable {
     private Integer yid;
 
-    /**
-     * 预约人id
-     */
+    
     private Integer uid;
     private Myuser myuser;
 
@@ -27,9 +25,7 @@ public class Yuyue  extends Page  implements Serializable {
 
     private Date receivetime;
 
-    /**
-     * 同意 不同意
-     */
+    
     private String status;
 
     private static final long serialVersionUID = 1L;

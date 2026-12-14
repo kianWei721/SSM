@@ -1,0 +1,31 @@
+name: Maven verify
+
+on:
+  push:
+    branches: [master, 'refactor/**']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+      - name: Build and run unit tests
+        run: mvn -B -ntp clean verify
+      - name: Upload WAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-estate-war
+          path: target/real-estate.war
+          if-no-files-found: error

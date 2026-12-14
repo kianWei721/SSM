@@ -28,6 +28,10 @@ public interface YuyueDao {
 
     int updateByPrimaryKey(Yuyue record);
 
+    @org.apache.ibatis.annotations.Select("SELECT y.* FROM yuyue y JOIN fangyuan f ON y.fid = f.fid WHERE (#{admin} = TRUE OR f.faburenid = #{uid} OR f.weituorenid = #{uid}) ORDER BY y.yid DESC LIMIT 100")
+    @org.apache.ibatis.annotations.ResultMap("BaseResultMap")
+    List<Yuyue> selectManaged(@Param("uid") Integer uid, @Param("admin") boolean admin);
+
     @org.apache.ibatis.annotations.Update("UPDATE yuyue SET status = #{next}, receive = #{reply}, receivetime = CURRENT_TIMESTAMP WHERE yid = #{id} AND (status = '申请' OR status IS NULL)")
     int decide(@Param("id") Integer id, @Param("next") String next, @Param("reply") String reply);
 }

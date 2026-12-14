@@ -35,3 +35,12 @@ PENDING（申请，兼容历史 NULL）→ ACCEPTED（同意）/ REJECTED（不�
 ## Limits
 
 旧 JSP 并未全量验收。未完整覆盖其他遗留模块的权限、CSRF、富文本 XSS、审计或真实数据库字段兼容。新增中文终态需确认原 status 列长度/枚举约束。预约不包含结构化时间段，暂不做时间冲突排程。API 不返回嵌套用户实体或密码。
+
+## Vue 门户扩展
+
+- POST /auth/login：login、password、role；GET /auth/me；POST /auth/logout；POST /auth/register。
+- GET /agents：经纪人 ID 和名称。
+- GET /listings 支持 keyword/type；GET /listings/mine 返回当前管理范围最多 100 条，管理员可查看最近 100 条全部房源。
+- PUT /listings/{id}：资料更新，不改变归属及状态。
+- GET /appointments/managed：本人管理房源的最近 100 条预约，管理员可查看全量范围的最近 100 条。
+- JSON 写请求继续要求 X-Estate-Request: 1；登出无需 JSON 请求体。

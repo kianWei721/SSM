@@ -1,8 +1,8 @@
 # Real Estate Management Platform
 
-房产交易与经纪业务管理平台 · Java 17 / Spring Boot 4.1 / MyBatis / JSP
+房产交易与经纪业务管理平台 · Java 17 / Spring Boot 4.1 / MyBatis / Vue 3
 
-> 历史项目现代化重构（0.4.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前新增/修改密码均使用 BCrypt；历史明文兼容默认关闭。仍缺少完整资源级授权与 CSRF，不可公开部署。
+> 历史项目现代化重构（0.5.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前新增/修改密码均使用 BCrypt；历史明文兼容默认关闭。仍缺少完整资源级授权与 CSRF，不可公开部署。
 
 ## 业务模块
 
@@ -64,7 +64,7 @@ Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变
 - Maven 可执行 WAR、JDK 17 CI、HikariCP、现代 MySQL 驱动。
 - 使用 Spring MVC JSON 序列化替代 json-lib，保留 success/msg 等前端字段。
 - 外置上传目录、随机文件名、限制文件类型及大小、下载路径校验。
-- 保留原有 JSP 页面和 .do 路由；未进行前端重写。
+- 保留原有 JSP 作为历史兼容层；新增 Vue 3 房源门户与工作台，采用 REST API。
 - 增加账号角色、分页、后台入口、文件存储和 Mapper 运行验证用例。
 
 ## 账号安全与验收
@@ -80,3 +80,20 @@ Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变
 ## 核心领域 API
 
 房源发布、审核、下架、成交以及看房预约申请、同意、拒绝、取消由 EstateService 统一处理；详情及预约使用专用响应 DTO。详见 [API 与状态机](docs/estate-api.md)。
+
+## 无需 MySQL 的本地演示
+
+使用 JDK 17、Maven 3.9、Node.js 22（建议 22.12+）。
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+mvn clean verify
+java -jar target/real-estate.war --spring.profiles.active=demo
+```
+
+打开 http://127.0.0.1:8080/app/index.html。演示模式使用 H2 内存库及虚构数据，重启后恢复初始数据。账号 buyer（普通用户）、agent（经纪人）、admin（管理员），统一演示密码 EstateDemo123。仅限本地演示；不要将 demo profile 或演示账号用于公开部署。
+
+房源售价单位在演示中约定为万元，租金为元/月；真实历史数据库未核验单位。演示仅覆盖新门户的账号、房源和预约模块，不初始化旧 JSP 的所有表。

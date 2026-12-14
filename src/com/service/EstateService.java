@@ -174,6 +174,23 @@ public class EstateService {
             decide(actor, id, AppointmentStatus.CANCELLED, null);
     }
 
+    public List<Fangyuan> myListings(Myuser actor) {
+        requireActor(actor);
+        FangyuanQuery query = new FangyuanQuery();
+        if (!AccountAccess.isAdmin(actor)) {
+            query.createCriteria().andFaburenidEqualTo(actor.getUid());
+            query.or().andWeituorenidEqualTo(actor.getUid());
+        }
+        query.setOrderByClause("fid desc");
+        query.setPageNo(1); query.setPageSize(100);
+        return listings.selectByExample(query);
+    }
+
+    public List<Yuyue> managedAppointments(Myuser actor) {
+        requireActor(actor);
+        return appointments.selectManaged(actor.getUid(), AccountAccess.isAdmin(actor));
+    }
+
     public List<Yuyue> myAppointments(Myuser actor) {
         requireActor(actor);
         YuyueQuery query = new YuyueQuery();

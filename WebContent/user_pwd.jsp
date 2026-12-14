@@ -26,8 +26,8 @@
         <tr>
         <th>原密码：</th>
         <td>
-        <input class="inp inw" type="password" id="newpwd"   placeholder="不少于1位"     >
-        <input type="hidden" id="oldpwd"  value="${g.pwd }"   >
+        <input class="inp inw" type="password" id="newpwd" name="oldPwd" required="required" placeholder="请输入原密码"     >
+        
         </td>
         </tr>
         <tr>
@@ -54,11 +54,11 @@
  <script>
   function cc(){
 	var newpwd=  document.getElementById("newpwd") ;
-	var oldpwd=  document.getElementById("oldpwd") ;
+	
 	var pwd=  document.getElementById("pwd") ; 
 	  
-	if(newpwd.value!=oldpwd.value){
-		 alert("原密码不正确");
+	if(newpwd.value===''){
+		 alert("请输入原密码");
 		 return false;
 	}else if(pwd.value==''){
 		 alert("密码不能为空");

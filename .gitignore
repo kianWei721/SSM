@@ -1,0 +1,14 @@
+/target/
+/build/
+*.class
+*.log
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.env
+.env.*
+!.env.example
+/WebContent/uploadimg/*
+/WebContent/uploadhetong/*

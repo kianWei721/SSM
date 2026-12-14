@@ -20,7 +20,7 @@ public class Myuser extends Page implements Serializable {
     private String pwd;
 
     /**
-     * 普通用户 经纪人 管理员
+     * 脝脮脥篓脫脙禄搂 戮颅录脥脠脣 鹿脺脌铆脭卤
      */
     private String role;
 
@@ -102,7 +102,7 @@ public class Myuser extends Page implements Serializable {
         sb.append(", tel=").append(tel);
         sb.append(", pic=").append(pic);
         sb.append(", login=").append(login);
-        sb.append(", pwd=").append(pwd);
+
         sb.append(", role=").append(role);
         sb.append(", serialVersionUID=").append(serialVersionUID);
         sb.append("]");

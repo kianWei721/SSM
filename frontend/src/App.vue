@@ -183,7 +183,7 @@ onMounted(async () => {
           <span class="nav-icon">{{ item.icon }}</span><span>{{ item.label }}</span><span v-if="view === item.id" class="nav-indicator"></span>
         </button>
       </nav>
-      <div class="sidebar-footer"><div class="side-line"></div><span class="eyebrow">ESTATE PLATFORM</span><strong>从发现到成交</strong><small>账号 · 房源 · 预约</small><div class="version"><span></span> Workspace v0.5</div></div>
+      <div class="sidebar-footer"><div class="side-line"></div><span class="eyebrow">ESTATE PLATFORM</span><strong>从发现到成交</strong><small>账号 · 房源 · 预约</small><div class="version"><span></span> Workspace v0.6</div></div>
     </aside>
     <div class="main-shell">
       <header class="topbar">

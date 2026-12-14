@@ -26,8 +26,7 @@ jobs:
           cache: maven
       - name: Install frontend dependencies
         working-directory: frontend
-        run: |
-          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+        run: npm ci --no-audit --no-fund
       - name: Type check and build Vue portal
         working-directory: frontend
         run: npm run build
@@ -85,3 +84,37 @@ jobs:
             target/surefire-reports/
             frontend/test-results/
           if-no-files-found: ignore
+
+  release-portfolio:
+    name: Publish verified v0.6.0 demo
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'kianWei721/SSM'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: real-estate-portal
+          path: verified
+      - name: Publish immutable portfolio demo release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.6.0 >/dev/null 2>&1; then
+            echo "v0.6.0 already exists; it will not be replaced."
+            exit 0
+          fi
+          test "$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("pom.xml").getroot().find("{*}version").text)')" = 0.6.0
+          (cd verified/target && sha256sum real-estate.war > SHA256SUMS.txt)
+          gh release create v0.6.0 \
+            --target "$GITHUB_SHA" \
+            --title "v0.6.0 · Estate Workspace (Portfolio Demo)" \
+            --notes-file docs/release-notes.md \
+            "verified/target/real-estate.war#Executable WAR" \
+            "verified/target/SHA256SUMS.txt#WAR SHA-256" \
+            "verified/target/portal-preview.png#Property portal" \
+            "verified/target/workspace-preview.png#Operations workspace" \
+            "verified/target/resource-preview.png#Resource center"

@@ -6,7 +6,7 @@
 
 终端一：在根目录执行 Maven 构建，然后启动 `java -jar target/real-estate.war --spring.profiles.active=demo`。
 
-终端二：进入 frontend，执行 `npm install` 与 `npm run dev`。Vite 仅监听本机并将 API、图片请求代理到 8080。Node.js 22.12+。
+终端二：进入 frontend，执行 `npm ci` 与 `npm run dev`。Vite 仅监听本机并将 API、图片请求代理到 8080。Node.js 22.12+。
 
 完整交付：先在 frontend 执行 npm run build，再在根目录 mvn clean verify；运行 WAR，打开 http://127.0.0.1:8080/。
 

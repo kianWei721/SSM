@@ -32,3 +32,7 @@ Vue 3 + TypeScript 前后端分离、运营后台与房源门户、可观测性�
 ## Phase 5 — Vue 门户与工作台
 
 新增 Vue 3 + TypeScript + Vite，围绕房源浏览、注册登录、房源发布和管理、预约申请与审批、个人预约展开。增加同源 JSON 账号接口和管理查询。提供独立 H2 demo profile，真实 MySQL 和旧 JSP 全量验证不在作品集验收范围内。后续完善其他历史模块、审计、权限、容器化及展示文档。
+
+## Phase 7 — 作品集版本验收
+
+v0.6.0：22 项后端测试、2 项 Chromium 业务流程、Docker Compose 全部通过（提交 e0759d3 的 CI 49325889970）。固定 npm 依赖锁、保留真实 CI 截图、整理 README 与发布说明。最终 master CI 验证后由限定的发布作业创建一次 v0.6.0 demo release，不覆盖已有版本。真实 MySQL、全部旧 JSP E2E 与生产验收不在范围内。

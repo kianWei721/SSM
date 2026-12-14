@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: real-estate
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/secondhouse?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_MAX_POOL_SIZE:20}
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 10MB
+mybatis:
+  mapper-locations: classpath*:com/mapper/*.xml
+  type-aliases-package: com.pojo
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+app:
+  storage:
+    root: ${APP_STORAGE_ROOT:./data/uploads}

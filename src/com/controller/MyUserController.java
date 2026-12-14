@@ -1,21 +1,22 @@
 package com.controller;
 
+import com.service.FileStorage;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.MyuserDao;
 import com.security.AccountAccess;
@@ -26,10 +27,14 @@ import com.pojo.Myuser;
 import com.pojo.MyuserQuery;
 import com.pojo.MyuserQuery.Criteria;
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class MyUserController {
+    @Autowired
+    private FileStorage storage;
+
     @Autowired
 	private MyuserDao md;
 
@@ -39,7 +44,7 @@ public class MyUserController {
     }
 
     private Myuser currentUser(HttpServletRequest request) {
-        javax.servlet.http.HttpSession session = request.getSession(false);
+        jakarta.servlet.http.HttpSession session = request.getSession(false);
         return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
     }
 
@@ -72,27 +77,17 @@ public class MyUserController {
    
     
 	@RequestMapping(value="loginaddMyuser.do", method=RequestMethod.POST)// 前端用户注册
-	public  String  loginaddMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser ,HttpServletRequest request){
+	public  String  loginaddMyuser(@RequestParam("file") MultipartFile file,Myuser  myuser ,HttpServletRequest request){
         if (!AccountAccess.isRegistrationRole(myuser.getRole())) {
             throw new AccessDenied();
         }
         myuser.setUid(null);
  
 		String msg="操作成功";
-		String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//获取 文件夹的路径
-		  System.out.println("path:::::"+path); 
-		 
+
+
 		  if(!file.isEmpty()){
-		   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//获取上传文件名称 
-		   System.out.println("path:::::"+path+"\\"+fname);
-		   //避免重复名称覆盖问题
-		   File f=new File(path+"\\"+fname);//将文件上传到 对应的位置
-		    try {
-		    	file.transferTo(f);
-			}catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			} 
+		   String fname = storage.storeImage(file); 
 		    myuser.setPic("uploadimg/"+fname);
 		  }else{
 			  myuser.setPic(null); 
@@ -113,9 +108,9 @@ public class MyUserController {
 		@RequestMapping("showfrontMyuser.do")//展示详细用户信息
  	  public String  showfrontMyuser(Integer uid,HttpServletRequest  request,HttpServletResponse response) throws ServletException, IOException{
             requireOwner(request, uid);
-			System.out.println("xxx"+uid);
+
 			if(request.getSession().getAttribute("dangqianyonghu")==null||uid==null){
-				System.out.println("xxxxx");
+
 				 request.setAttribute("message", "<script>alert('请先登录');<script>");
 				 return "login.jsp";
 			}
@@ -127,7 +122,7 @@ public class MyUserController {
 		@RequestMapping("showfrontpwdMyuser.do")//展示详细用户密码信息
 	 	  public String  showfrontpwdMyuser(Integer uid,HttpServletRequest  request){
             requireOwner(request, uid);
-				System.out.println("xxx"+uid);
+
 				Myuser g=    md.selectByPrimaryKey(uid);
 			   		     request.setAttribute("g", g);  
 			   		     return "user_pwd.jsp"; 
@@ -149,7 +144,7 @@ public class MyUserController {
         }
 
         @RequestMapping(value="updatefrontMyuser.do", method=RequestMethod.POST) //更新用户信息
-		public String  updatefrontMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser,HttpServletRequest request){
+		public String  updatefrontMyuser(@RequestParam("file") MultipartFile file,Myuser  myuser,HttpServletRequest request){
             requireOwner(request, myuser.getUid());
             myuser.setRole(null);
             myuser.setPwd(null);
@@ -158,20 +153,11 @@ public class MyUserController {
 			MyuserQuery cq=new MyuserQuery();
 			    cq.createCriteria().andUidEqualTo(myuser.getUid());
 			    String msg="操作成功";
-				String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//获取 文件夹的路径
+
 				   
 				 
 				  if(!file.isEmpty()){
-				   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//获取上传文件名称 
-				   System.out.println("path:::::"+path+"\\"+fname);
-				   //避免重复名称覆盖问题
-				   File f=new File(path+"\\"+fname);//将文件上传到 对应的位置
-				    try {
-				    	file.transferTo(f);
-					}catch (IOException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					} 
+				   String fname = storage.storeImage(file); 
 				    myuser.setPic("uploadimg/"+fname);
 				  }else{
 					  myuser.setPic(null); 
@@ -179,8 +165,7 @@ public class MyUserController {
 			     
 			    
 			  int result=   md.updateByExampleSelective(myuser, cq);
-	          System.out.println("qqqq"); 
-			   
+
 	         return "showfrontMyuser.do?uid="+myuser.getUid(); 
 			  
 		}
@@ -251,32 +236,23 @@ public class MyUserController {
 	}
 	
  
-		@RequestMapping(value="back/addMyuser.do",produces="text/html;charset=UTF-8")//添加信息
+		@RequestMapping(value="back/addMyuser.do",produces="application/json")//添加信息
 		@ResponseBody
-	public  String  addMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser ,HttpServletRequest request){
+	public  Map<String, Object>  addMyuser(@RequestParam("file") MultipartFile file,Myuser  myuser ,HttpServletRequest request){
 			String msg="操作成功";
-			String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//获取 文件夹的路径
-			  System.out.println("path:::::"+path);
+
+
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg", "登录超时请重新登录"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
+				  Map<String, Object> json = new LinkedHashMap<>();
+		          json.put("success", "success");
+		          json.put("msg", "登录超时请重新登录"); 
+		          json.put("url", "login.jsp"); 
+
+				  return json;  
 			   } 
 			  if(!file.isEmpty()){
-			   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//获取上传文件名称 
-			   System.out.println("path:::::"+path+"\\"+fname);
-			   //避免重复名称覆盖问题
-			   File f=new File(path+"\\"+fname);//将文件上传到 对应的位置
-			    try {
-			    	file.transferTo(f);
-				}catch (IOException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				} 
+			   String fname = storage.storeImage(file); 
 			    myuser.setPic("uploadimg/"+fname);
 			  }else{
 				  myuser.setPic(null); 
@@ -286,11 +262,11 @@ public class MyUserController {
 				  msg="添加失败";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
 	        // return "result.jsp";
 	}
 		
@@ -309,10 +285,10 @@ public class MyUserController {
 		
 		
 	
-		@RequestMapping(value="back/delMyuser.do",produces="text/html;charset=UTF-8") //删除信息
+		@RequestMapping(value="back/delMyuser.do",produces="application/json") //删除信息
 		@ResponseBody
-   public String  delMyuser(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
+   public Map<String, Object>  delMyuser(Integer[]  ids ,HttpServletRequest  request){
+
 			String msg="操作成功";
 			if(ids!=null&&ids.length>0){
 			try{
@@ -324,24 +300,24 @@ public class MyUserController {
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 	
 		@RequestMapping("back/toupdateMyuser.do")
    	  public String  showOneMyuser(Integer uid,HttpServletRequest  request){
-			System.out.println("xxx"+uid);
+
 			Myuser g=    md.selectByPrimaryKey(uid);
 		   		     request.setAttribute("g", g);  
 		   		     return "myuserUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateMyuser.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updateMyuser.do",produces="application/json")
 		@ResponseBody
-		public String  updateMyuser(Myuser  myuser,HttpServletRequest request){
+		public Map<String, Object>  updateMyuser(Myuser  myuser,HttpServletRequest request){
             if (!AccountAccess.isAdmin(currentUser(request)) || myuser.getUid() == null) {
                 throw new AccessDenied();
             }
@@ -352,39 +328,38 @@ public class MyUserController {
 			MyuserQuery cq=new MyuserQuery();
 			    cq.createCriteria().andUidEqualTo(myuser.getUid());
 			  int result=   md.updateByExampleSelective(myuser, cq);
-	          System.out.println("qqqq"); 
-			   
+
 	        //  return "redirect:showMyuser.do";
 	          
 	          
 	        
 	          //将要被返回到客户端的对象
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "操作成功"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "操作成功"); 
+
+			  return json;
 		}
 	 
-		@RequestMapping(value="back/updatepwd.do", method=RequestMethod.POST, produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updatepwd.do", method=RequestMethod.POST, produces="application/json")
         @ResponseBody
-        public String updatepwd(Myuser myuser, @RequestParam("oldPwd") String oldPwd, HttpServletRequest request) {
+        public Map<String, Object> updatepwd(Myuser myuser, @RequestParam("oldPwd") String oldPwd, HttpServletRequest request) {
             requireOwner(request, myuser.getUid());
             Myuser existing = md.selectByPrimaryKey(myuser.getUid());
-            JSONObject json = new JSONObject();
+            Map<String, Object> json = new LinkedHashMap<>();
             if (existing == null || existing.getPwd() == null || !existing.getPwd().equals(oldPwd)
                     || myuser.getPwd() == null || myuser.getPwd().isEmpty()) {
-                json.accumulate("success", "error");
-                json.accumulate("msg", "原密码不正确或新密码为空");
-                return json.toString();
+                json.put("success", "error");
+                json.put("msg", "原密码不正确或新密码为空");
+                return json;
             }
             Myuser passwordOnly = new Myuser();
             passwordOnly.setUid(existing.getUid());
             passwordOnly.setPwd(myuser.getPwd());
             boolean updated = md.updateByPrimaryKeySelective(passwordOnly) > 0;
-            json.accumulate("success", updated ? "success" : "error");
-            json.accumulate("msg", updated ? "操作成功" : "操作失败");
-            return json.toString();
+            json.put("success", updated ? "success" : "error");
+            json.put("msg", updated ? "操作成功" : "操作失败");
+            return json;
         }
 
         @RequestMapping("back/topwdMyuser.do")

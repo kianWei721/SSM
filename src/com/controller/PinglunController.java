@@ -7,15 +7,15 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.MyuserDao;
 import com.dao.PinglunDao;
@@ -24,7 +24,8 @@ import com.pojo.MyuserQuery;
 import com.pojo.Pinglun;
 import com.pojo.PinglunQuery;
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class PinglunController {
@@ -33,19 +34,19 @@ public class PinglunController {
     
     
     
-	@RequestMapping(value="addfrontpinglun.do")//Ç°Ì¨Ìí¼ÓÆÀÂÛĞÅÏ¢ 
+	@RequestMapping(value="addfrontpinglun.do")//å‰å°æ·»åŠ è¯„è®ºä¿¡æ¯ 
 public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
 		 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){  
-			  request.setAttribute("message", "<script>alert('³¬Ê±»òÎ´µÇÂ¼ÇëÖØĞÂµÇÂ¼')</script>");
+			  request.setAttribute("message", "<script>alert('è¶…æ—¶æˆ–æœªç™»å½•è¯·é‡æ–°ç™»å½•')</script>");
 			  return "login.jsp";  
 		   } 
 		pinglun.setUid(user.getUid());
 		pinglun.setCreatetime(new Date()); 
-		String msg="²Ù×÷³É¹¦";
+		String msg="æ“ä½œæˆåŠŸ";
 	 int result=   pd.insertSelective(pinglun);
 		 if(result==0){
-			  msg="²Ù×÷Ê§°Ü";
+			  msg="æ“ä½œå¤±è´¥";
 		 }
 		 request.setAttribute("message", "<script>alert(\""+msg+"\")</script>");
 		 return "redirect:toshowFangyuan.do?fid="+pinglun.getFid();
@@ -56,7 +57,7 @@ public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
     
     
     
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
+    /////////////////////åç«¯å¤„ç†/////////////////////////////////////////////////////////////////   
      
     
     @RequestMapping("back/showPinglun.do")
@@ -69,8 +70,8 @@ public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
 		    mq.setPageNo(pinglun.getCurrentPage());
 		    mq.setPageSize(pinglun.getSize());
 		    
-		    int count =pd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    pinglun.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =pd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    pinglun.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Pinglun> list=  pd.selectByExample(mq);
 		 request.setAttribute("pager",pinglun); 
@@ -80,56 +81,56 @@ public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
 	}
 	
  
-		@RequestMapping(value="back/addPinglun.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="back/addPinglun.do",produces="application/json")//æ·»åŠ ä¿¡æ¯
 		@ResponseBody
-	public  String  addPinglun(Pinglun  pinglun ,HttpServletRequest request){
+	public  Map<String, Object>  addPinglun(Pinglun  pinglun ,HttpServletRequest request){
 			 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
+				  Map<String, Object> json = new LinkedHashMap<>();
+		          json.put("success", "success");
+		          json.put("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•"); 
+		          json.put("url", "login.jsp"); 
+
+				  return json;  
 			   } 
 			pinglun.setUid(user.getUid());
 			pinglun.setCreatetime(new Date());
 			
-			String msg="²Ù×÷³É¹¦";
+			String msg="æ“ä½œæˆåŠŸ";
 		 int result=   pd.insertSelective(pinglun);
 			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
+				  msg="æ·»åŠ å¤±è´¥";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
 	        // return "result.jsp";
 	} 
 		
 		
-		@RequestMapping(value="back/delPinglun.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
+		@RequestMapping(value="back/delPinglun.do",produces="application/json") //åˆ é™¤ä¿¡æ¯
 		@ResponseBody
-   public String  delPinglun(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
+   public Map<String, Object>  delPinglun(Integer[]  ids ,HttpServletRequest  request){
+
+			String msg="æ“ä½œæˆåŠŸ";
 			if(ids!=null&&ids.length>0){
 			try{
 				PinglunQuery gq=new PinglunQuery();
 				   gq.createCriteria().andPidIn(Arrays.asList(ids));
 				   pd.deleteByExample(gq);  
 			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+				msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 		@RequestMapping("back/toupdatePinglun.do")
    	  public String  showOnePinglun(Integer pid,HttpServletRequest  request){
@@ -149,25 +150,24 @@ public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
 		
 		
 		
-		@RequestMapping(value="back/updatePinglun.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updatePinglun.do",produces="application/json")
 		@ResponseBody
-		public String  updatePinglun(Pinglun  pinglun,HttpServletRequest request){ 
+		public Map<String, Object>  updatePinglun(Pinglun  pinglun,HttpServletRequest request){ 
 			
 			PinglunQuery cq=new PinglunQuery();
 			    cq.createCriteria().andPidEqualTo(pinglun.getPid());
 			  int result=   pd.updateByExampleSelective(pinglun, cq);
-	          System.out.println("qqqq"); 
-			   
+
 	        //  return "redirect:showPinglun.do";
 	          
 	          
 	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+	          //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+
+			  return json;
 		}
 	 
 		

@@ -7,15 +7,15 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.BaikeDao;
 import com.dao.GuanzhuDao;
@@ -28,7 +28,8 @@ import com.pojo.GuanzhuQuery;
 import com.pojo.Myuser;
 import com.pojo.MyuserQuery; 
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class GuanZhuController {
@@ -41,7 +42,7 @@ public class GuanZhuController {
 	public  String  showguanzhu( Guanzhu   guanzhu  ,HttpServletRequest request){
     	 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){  
-			  request.setAttribute("message", "<script>alert('³¬Ê±»òÎ´µÇÂ¼ÇëÖØĞÂµÇÂ¼')</script>");
+			  request.setAttribute("message", "<script>alert('è¶…æ—¶æˆ–æœªç™»å½•è¯·é‡æ–°ç™»å½•')</script>");
 			  return "login.jsp";  
 		   } 
 		  guanzhu.setUid(user.getUid());   
@@ -58,25 +59,25 @@ public class GuanZhuController {
 	}
 	
  
-		@RequestMapping(value="guanzhuadd.do")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="guanzhuadd.do")//æ·»åŠ ä¿¡æ¯
 	 
 	public  String  addguanzhu(Guanzhu guanzhu ,HttpServletRequest request){
 			 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){  
-				  request.setAttribute("message", "<script>alert('³¬Ê±»òÎ´µÇÂ¼ÇëÖØĞÂµÇÂ¼')</script>");
+				  request.setAttribute("message", "<script>alert('è¶…æ—¶æˆ–æœªç™»å½•è¯·é‡æ–°ç™»å½•')</script>");
 				  return "login.jsp";  
 			   } 
 			  guanzhu.setUid(user.getUid());   
-			  //²éÑ¯ÊÇ·ñÒÑ¾­¹Ø×¢
+			  //æŸ¥è¯¢æ˜¯å¦å·²ç»å…³æ³¨
 			  GuanzhuQuery gq=new GuanzhuQuery();
 			   gq.createCriteria().andFidEqualTo(guanzhu.getFid()).andUidEqualTo(user.getUid());
 			  
 			 List l= gd.selectByExample(gq);
 			    if(l!=null&&l.size()>0){ 
-			    	  request.setAttribute("message", "<script>alert('ÒÑ¹Ø×¢¹ı');</script>");	 
+			    	  request.setAttribute("message", "<script>alert('å·²å…³æ³¨è¿‡');</script>");	 
 			    }else{ 
 		 int result=  gd.insertSelective(guanzhu);  
-		         request.setAttribute("message", "<script>alert('¹Ø×¢³É¹¦');</script>");	 
+		         request.setAttribute("message", "<script>alert('å…³æ³¨æˆåŠŸ');</script>");	 
 			    }
 	          return "toshowFangyuan.do?fid="+guanzhu.getFid();
 	}
@@ -84,11 +85,11 @@ public class GuanZhuController {
 		
 		
 	
-		@RequestMapping("delGuanzhu.do") //É¾³ıĞÅÏ¢
+		@RequestMapping("delGuanzhu.do") //åˆ é™¤ä¿¡æ¯
 	 
    public String  delguanzhu(Integer gid ,HttpServletRequest  request){
 			 
-			String msg="²Ù×÷³É¹¦";
+			String msg="æ“ä½œæˆåŠŸ";
 		 
 			 
 				GuanzhuQuery gq=new GuanzhuQuery();

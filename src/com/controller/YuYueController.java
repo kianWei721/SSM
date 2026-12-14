@@ -9,8 +9,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.CustomDateEditor;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.FangyuanDao;
 import com.dao.MyuserDao;
@@ -33,7 +33,8 @@ import com.pojo.MyuserQuery;
 import com.pojo.Yuyue;
 import com.pojo.YuyueQuery;
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class YuYueController {
@@ -46,13 +47,13 @@ public class YuYueController {
     @Autowired
 	private YuyueDao  yd; 
     
-@RequestMapping(value="yuyueadd.do")//Ìí¼ÓĞÅÏ¢ 
+@RequestMapping(value="yuyueadd.do")//æ·»åŠ ä¿¡æ¯ 
 public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
-		String msg="²Ù×÷³É¹¦";
+		String msg="æ“ä½œæˆåŠŸ";
 		yuyue.setCreatetime(new Date());
 	 int result=   yd.insertSelective(yuyue);
 		 if(result==0){
-			  msg="Ìí¼ÓÊ§°Ü";
+			  msg="æ·»åŠ å¤±è´¥";
 		 } 
 	msg=  "<script>alert('"+msg+"')</script>"; 
 	
@@ -66,10 +67,10 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 	    	YuyueQuery  mq=new YuyueQuery();
 	    	Myuser user=  (Myuser)request.getSession().getAttribute("dangqianyonghu");
 			    if(user==null){
-			    	 request.setAttribute("message", "<script>alert('ÇëÏÈµÇÂ¼')</script>");
+			    	 request.setAttribute("message", "<script>alert('è¯·å…ˆç™»å½•')</script>");
 			    	 return "login.jsp";
 			    }
-			    mq.createCriteria().andUidEqualTo(user.getUid());//²é×Ô¼ºµÄÔ¤Ô¼ĞÅÏ¢
+			    mq.createCriteria().andUidEqualTo(user.getUid());//æŸ¥è‡ªå·±çš„é¢„çº¦ä¿¡æ¯
 			 List<Yuyue> list=  yd.selectByExample(mq); 
 			 request.setAttribute("list", list); 
 			
@@ -77,7 +78,7 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 		} 
     
     
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
+    /////////////////////åç«¯å¤„ç†/////////////////////////////////////////////////////////////////   
     
     
     
@@ -93,8 +94,8 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 		    mq.setPageNo(yuyue.getCurrentPage());
 		    mq.setPageSize(yuyue.getSize());
 		    
-		    int count =yd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    yuyue.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =yd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    yuyue.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Yuyue> list=  yd.selectByExample(mq);
 		 request.setAttribute("pager",yuyue); 
@@ -104,17 +105,17 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 	}
 	
     
-    @RequestMapping("back/showMyYuyue.do")//²éÑ¯µ±Ç°¾­¼ÍÈËµÄËùÓĞÔ¤Ô¼
+    @RequestMapping("back/showMyYuyue.do")//æŸ¥è¯¢å½“å‰ç»çºªäººçš„æ‰€æœ‰é¢„çº¦
    	public  String  showMyYuyue( Yuyue   yuyue  ,HttpServletRequest request){
     	Myuser user=  (Myuser)request.getSession().getAttribute("dangqianyonghu");
 	    if(user==null){
-	    	 request.setAttribute("message", "<script>alert('ÇëÏÈµÇÂ¼')</script>");
+	    	 request.setAttribute("message", "<script>alert('è¯·å…ˆç™»å½•')</script>");
 	    	 return "login.jsp";
 	    }
-    	//²éÑ¯µ±Ç°¾­¼ÍÈËµÄ  ËùÓĞ·¿Ô´   ÇÒ×´Ì¬²»ÊÇÒÑ³É½»
+    	//æŸ¥è¯¢å½“å‰ç»çºªäººçš„  æ‰€æœ‰æˆ¿æº   ä¸”çŠ¶æ€ä¸æ˜¯å·²æˆäº¤
     	 FangyuanQuery fq=new FangyuanQuery();
     	  Criteria  fc=  fq.createCriteria();
-    	      fc.andFaburenidEqualTo(user.getUid()).andStatusNotEqualTo("ÒÑ³É½»");
+    	      fc.andFaburenidEqualTo(user.getUid()).andStatusNotEqualTo("å·²æˆäº¤");
     	      fq.or().andWeituorenidEqualTo(user.getUid());
     	 
     	  List<Fangyuan> flist=    fd.selectByExample(fq);
@@ -135,8 +136,8 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
    		    mq.setPageNo(yuyue.getCurrentPage());
    		    mq.setPageSize(yuyue.getSize());
    		    
-   		    int count =yd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-   		    yuyue.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+   		    int count =yd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+   		    yuyue.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
    		    
    		 List<Yuyue> list=  yd.selectByExample(mq);
    		 request.setAttribute("pager",yuyue); 
@@ -147,45 +148,45 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
     
     
  
-		@RequestMapping(value="back/addYuyue.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="back/addYuyue.do",produces="application/json")//æ·»åŠ ä¿¡æ¯
 		@ResponseBody
-	public  String  addYuyue(Yuyue  yuyue ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
+	public  Map<String, Object>  addYuyue(Yuyue  yuyue ,HttpServletRequest request){
+			String msg="æ“ä½œæˆåŠŸ";
 			yuyue.setCreatetime(new Date());
 		 int result=   yd.insertSelective(yuyue);
 			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
+				  msg="æ·»åŠ å¤±è´¥";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
 	       
 	} 
 		
 	
-		@RequestMapping(value="back/delYuyue.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
+		@RequestMapping(value="back/delYuyue.do",produces="application/json") //åˆ é™¤ä¿¡æ¯
 		@ResponseBody
-   public String  delYuyue(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
+   public Map<String, Object>  delYuyue(Integer[]  ids ,HttpServletRequest  request){
+
+			String msg="æ“ä½œæˆåŠŸ";
 			if(ids!=null&&ids.length>0){
 			try{
 				YuyueQuery gq=new YuyueQuery();
 				   gq.createCriteria().andYidIn(Arrays.asList(ids));
 				   yd.deleteByExample(gq);  
 			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+				msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 		@RequestMapping("back/toupdateYuyue.do")
    	  public String  showOneYuyue(Integer yid,HttpServletRequest  request){
@@ -194,23 +195,21 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 		   		     return "yuyueUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateYuyue.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updateYuyue.do",produces="application/json")
 		@ResponseBody
-		public String  updateYuyue(Yuyue  yuyue,HttpServletRequest request){ 
+		public Map<String, Object>  updateYuyue(Yuyue  yuyue,HttpServletRequest request){ 
 			
 			YuyueQuery cq=new YuyueQuery();
 			    cq.createCriteria().andYidEqualTo(yuyue.getYid());
-			    yuyue.setReceivetime(new Date());//»Ø¸´Ê±¼ä
+			    yuyue.setReceivetime(new Date());//å›å¤æ—¶é—´
 			  int result=   yd.updateByExampleSelective(yuyue, cq);
-	          System.out.println("qqqq"); 
-			    
-	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+
+	          //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+
+			  return json;
 		}
 	 
 		 

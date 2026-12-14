@@ -2,10 +2,10 @@ package com.security;
 
 import com.pojo.Myuser;
 import java.lang.reflect.*;
-import javax.servlet.*;
-import javax.servlet.http.*;
-import org.junit.Test;
-import static org.junit.Assert.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class BackOfficeAccessFilterTest {
     private static <T> T proxy(Class<T> type, InvocationHandler handler) {

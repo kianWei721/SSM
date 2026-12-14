@@ -1,8 +1,8 @@
 # Real Estate Management Platform
 
-房产交易与经纪业务管理平台 · Spring MVC / MyBatis / JSP
+房产交易与经纪业务管理平台 · Java 17 / Spring Boot 4.1 / MyBatis / JSP
 
-> 历史项目工程化改造基线。保留原有业务，不是生产就绪系统。旧依赖、明文密码、后台与资源级授权、上传安全仍需迁移。
+> 历史项目现代化重构（0.2.0-SNAPSHOT）。保留已有业务，逐步替换遗留实现。当前仍使用历史数据库结构和明文密码机制，完整授权、安全及端到端验证未完成，不可公开部署。
 
 ## 业务模块
 
@@ -11,52 +11,59 @@
 | 房源 | 新房、二手房、租房、审核、举报 |
 | 用户与经纪人 | 注册、登录、个人资料、经纪人查询 |
 | 预约与关注 | 看房预约、房源收藏 |
-| 合同 | 合同管理和下载 |
+| 合同 | 合同管理与模板下载 |
 | 评论与百科 | 评论、回复、房产知识 |
 | 后台 | 用户、房源、合同、预约与统计 |
 
-## 工程结构
+## 技术架构
+
+Java 17 · Spring Boot 4.1.2 · MyBatis Starter 4.0.0 · HikariCP · MySQL Connector/J · Jakarta Servlet · JSP/JSTL · Maven · GitHub Actions
 
 ```text
-src/com/controller/  MVC 请求处理
-src/com/dao/         MyBatis DAO
-src/com/mapper/      SQL 映射
-src/com/pojo/        实体与查询条件
-src/com/security/    初步账号角色与归属规则
-src/com/util/        通用工具
-WebContent/          JSP 与 Servlet 配置
-tests/               JUnit 回归测试
-pom.xml              Maven WAR 构建
+src/com/RealEstateApplication.java  应用启动入口
+src/com/controller/                 遗留 MVC 与 JSON 接口
+src/com/dao/                        MyBatis DAO
+src/com/mapper/                     SQL 映射
+src/com/pojo/                       实体及查询条件
+src/com/security/                   账号角色、归属及后台入口检查
+src/com/service/                    外置文件存储
+src/com/config/                     MVC 配置
+src/application.yml                 应用配置
+WebContent/                         JSP 与静态资源
+tests/                              JUnit 5、H2 Mapper 集成测试
 ```
 
-## 本地构建
+## 本地运行
 
-使用 JDK 8、Maven 3.9；编译目标仍为 Java 7，以降低历史框架迁移风险。
+需要 JDK 17、Maven 3.9、恢复后的 MySQL 历史数据库。仓库没有真实初始化 SQL，H2 测试仅使用最小账号表 fixture，不代表完整业务数据库。
 
 ```bash
 mvn clean verify
+export DB_USER=estate_app
+export DB_PASSWORD='replace-with-local-password'
+export DB_URL='jdbc:mysql://localhost:3306/secondhouse?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC'
+java -jar target/real-estate.war
 ```
 
-预期产物：`target/real-estate.war`。Maven 管理依赖，WAR 不重复打包手工 JAR 或样例上传数据。原 Eclipse 工程与 JAR 暂留作迁移参考。
+Windows PowerShell 使用 `$env:DB_USER = "estate_app"` 等方式设置环境变量。默认只监听 127.0.0.1:8080；访问 `http://127.0.0.1:8080/index.do`，健康检查 `/actuator/health`。不得以真实数据或公开网络验证尚未完成安全治理的版本。
 
-部署至兼容 javax.servlet 的测试容器（例如 Tomcat 9）。仓库未提供原始数据库初始化脚本，需恢复合法的原数据库备份，并验证旧 JDBC 驱动与 MySQL 版本及认证方式兼容性。为容器进程设置环境变量：
-
-| 配置 | 用途 |
+| 环境变量 | 用途 |
 | --- | --- |
-| DB_URL | JDBC URL，默认 localhost:3306/secondhouse |
-| DB_USER | 数据库专用账号，必填 |
-| DB_PASSWORD | 数据库密码，必填 |
-| DB_MAX_POOL_SIZE | 最大连接数，默认 20 |
+| DB_URL | JDBC URL |
+| DB_USER / DB_PASSWORD | 必填，数据库专用账号 |
+| DB_MAX_POOL_SIZE | Hikari 连接池上限，默认 20 |
+| APP_STORAGE_ROOT | 外置上传目录，默认 ./data/uploads |
+| SERVER_ADDRESS / SERVER_PORT | 默认 127.0.0.1 / 8080 |
 
-访问 `/real-estate/index.do`。上传功能目前仍依赖解包 WAR 下的可写目录。
+原图片和合同样例不打入 WAR。历史数据如需迁移，将可信图片文件复制到 APP_STORAGE_ROOT/images，将合同模板复制到 APP_STORAGE_ROOT/contracts，保留数据库路径引用。新文件采用随机名称；图像检查仅为格式签名识别，不是完整内容扫描，合同仅限制扩展名并作为附件下载。
 
 ## 改造内容
 
-- Maven 构建定义、配置外置、分页参数边界及回归测试。
-- Spring 根容器与 MVC 扫描职责分离。
-- 前台注册角色白名单、个人资料归属校验，避免通过资料接口修改角色或密码。
-- 前后台个人密码修改改为服务端验证旧密码，后台账号列表与编辑页面不再回显密码；管理员可在账号编辑中显式重置密码。
-- 后台增加登录及角色入口过滤，部分管理员接口仅管理员可访问；资源级权限仍需补齐。
-- 上传请求上限 10 MiB；并非完整的上传安全治理。
+- 替换旧 Spring XML 和手工 JAR，迁移 Jakarta Servlet 与标准 MultipartFile。
+- Maven 可执行 WAR、JDK 17 CI、HikariCP、现代 MySQL 驱动。
+- 使用 Spring MVC JSON 序列化替代 json-lib，保留 success/msg 等前端字段。
+- 外置上传目录、随机文件名、限制文件类型及大小、下载路径校验。
+- 保留原有 JSP 页面和 .do 路由；未进行前端重写。
+- 增加账号角色、分页、后台入口、文件存储和 Mapper 运行验证用例。
 
-构建、数据库启动及端到端行为尚待验证。后续工作见 [工程化路线图](docs/modernization.md)。
+完整业务、JSP 渲染和数据库兼容性仍需实际验证。后续见 [工程化路线图](docs/modernization.md)。

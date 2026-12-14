@@ -1,5 +1,6 @@
 package com.controller;
 
+import com.service.FileStorage;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -10,15 +11,15 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.FangyuanDao;
 import com.dao.MyuserDao;
@@ -31,10 +32,14 @@ import com.pojo.PinglunQuery;
 import com.pojo.MyuserQuery.Criteria;
 import com.pojo.Pinglun;
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class FangYuanController {
+    @Autowired
+    private FileStorage storage;
+
     @Autowired
 	private FangyuanDao  fd;
     @Autowired
@@ -47,7 +52,7 @@ public class FangYuanController {
    	public  String  index( Fangyuan   fangyuan  ,HttpServletRequest request){
        	FangyuanQuery  mq=new FangyuanQuery();
        	com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();  
-   		    cc.andStatusEqualTo("Î´³É½»").andTypeEqualTo("¶şÊÖ·¿");
+   		    cc.andStatusEqualTo("æœªæˆäº¤").andTypeEqualTo("äºŒæ‰‹æˆ¿");
    		 mq.setOrderByClause(" createtime desc");
    		    mq.setPageNo(1);
    		    mq.setPageSize(4);  
@@ -57,7 +62,7 @@ public class FangYuanController {
    		
    		 mq=new FangyuanQuery();
    		  cc=	mq.createCriteria();  
-		    cc.andStatusEqualTo("Î´³É½»").andTypeEqualTo("ĞÂ·¿");
+		    cc.andStatusEqualTo("æœªæˆäº¤").andTypeEqualTo("æ–°æˆ¿");
 		    mq.setOrderByClause(" createtime desc");
 		    mq.setPageNo(1);
 		    mq.setPageSize(4);  
@@ -65,7 +70,7 @@ public class FangYuanController {
 		 request.setAttribute("xinlist", xinlist); 
 		 mq=new FangyuanQuery();
 		  cc=	mq.createCriteria();  
-   		    cc.andStatusEqualTo("Î´³É½»").andTypeEqualTo("³ö×â·¿");
+   		    cc.andStatusEqualTo("æœªæˆäº¤").andTypeEqualTo("å‡ºç§Ÿæˆ¿");
    		    mq.setOrderByClause(" createtime desc");
    		    mq.setPageNo(1);
    		    mq.setPageSize(4);  
@@ -75,18 +80,18 @@ public class FangYuanController {
    		return "index.jsp";
    	}
     
-	@RequestMapping("toshowFangyuan.do")//Õ¹Ê¾·¿Ô´µÄÏêÏ¸ĞÅÏ¢
+	@RequestMapping("toshowFangyuan.do")//å±•ç¤ºæˆ¿æºçš„è¯¦ç»†ä¿¡æ¯
  	  public String  toshowFangyuan(Integer fid,HttpServletRequest  request){ 
 			
 			Fangyuan g=    fd.selectByPrimaryKey(fid);
-			  String [] pics=  g.getPics().split(",");//°´ÕÕ¶ººÅ²ğ·Ö
+			  String [] pics=  g.getPics().split(",");//æŒ‰ç…§é€—å·æ‹†åˆ†
 			   List<String> piclist=Arrays.asList(pics);
-			        request.setAttribute("piclist", piclist);//Í¼Æ¬µÄ¼¯ºÏ
+			        request.setAttribute("piclist", piclist);//å›¾ç‰‡çš„é›†åˆ
 		   		     request.setAttribute("g", g); 
 		   		    
 		   		     
 		   		     
-		 //²éÑ¯ Õ¹Ê¾ ·¿Ô´ÆÀÂÛĞÅÏ¢
+		 //æŸ¥è¯¢ å±•ç¤º æˆ¿æºè¯„è®ºä¿¡æ¯
 		   PinglunQuery  pq=new PinglunQuery();
 		       pq.createCriteria().andFidEqualTo(fid);
 		       pq.setOrderByClause(" createtime desc ");
@@ -98,22 +103,22 @@ public class FangYuanController {
 		}
     
     
-	//Í¨¹ıµã»÷¾­ÀíÈË ½øÈë´Ë·½·¨  
+	//é€šè¿‡ç‚¹å‡»ç»ç†äºº è¿›å…¥æ­¤æ–¹æ³•  
 	@RequestMapping("showfrontFangyuan.do")
    	public  String  showfrontFangyuan( Integer uid, Fangyuan   fangyuan  ,HttpServletRequest request){
        	FangyuanQuery  mq=new FangyuanQuery();
        	com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();  
-   		    cc.andWeituorenidEqualTo(uid);//Î¯ÍĞÈËÊÇµ±Ç°¾­¼ÃÈË 
+   		    cc.andWeituorenidEqualTo(uid);//å§”æ‰˜äººæ˜¯å½“å‰ç»æµäºº 
    		 com.pojo.FangyuanQuery.Criteria  ccc=	mq.createCriteria(); 
-   		    ccc.andFaburenidEqualTo(uid);//·¢²¼ÈËÊÇµ±Ç°¾­¼ÃÈË  
+   		    ccc.andFaburenidEqualTo(uid);//å‘å¸ƒäººæ˜¯å½“å‰ç»æµäºº  
    		 mq.or(ccc);
    		 mq.setOrderByClause(" createtime desc"); 
    		  
    		 List<Fangyuan> list=  fd.selectByExample(mq);
    		 request.setAttribute("list", list); 
    		 
-   		FangyuanQuery  mq2=new FangyuanQuery();//²éÑ¯³ö×îĞÂ·¢²¼µÄ4ÌõÎ´³É½»µÄ·¿Ô´ĞÅÏ¢½øĞĞÍÆ¼ö
-   		  mq2.createCriteria().andStatusEqualTo("Î´³É½»");
+   		FangyuanQuery  mq2=new FangyuanQuery();//æŸ¥è¯¢å‡ºæœ€æ–°å‘å¸ƒçš„4æ¡æœªæˆäº¤çš„æˆ¿æºä¿¡æ¯è¿›è¡Œæ¨è
+   		  mq2.createCriteria().andStatusEqualTo("æœªæˆäº¤");
            mq2.setOrderByClause(" createtime desc"); 
            mq2.setPageNo(1);
            mq2.setPageSize(4);
@@ -125,56 +130,52 @@ public class FangYuanController {
    	}
     
     
-	//ÔÚÖ÷Ò³ÖĞÍ¨¹ıÌõ¼şÉ¸Ñ¡ ½øÈë´Ë·½·¨  
+	//åœ¨ä¸»é¡µä¸­é€šè¿‡æ¡ä»¶ç­›é€‰ è¿›å…¥æ­¤æ–¹æ³•  
 	@RequestMapping("showfronttiaojianFangyuan.do")
    	public  String  showfronttiaojianFangyuan( String type,String area,String huxing ,String money,String startmoney,
    			String endmoney,String mianji,HttpServletRequest request){
        	FangyuanQuery  mq=new FangyuanQuery();
        	com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();  
-   		    cc.andStatusEqualTo("Î´³É½»"); 
+   		    cc.andStatusEqualTo("æœªæˆäº¤"); 
    		 mq.setOrderByClause(" createtime desc"); 
-   		 
-   		 System.out.println(type);
-   		System.out.println(area);
-   		System.out.println(huxing);
-   		 if(type!=null&&!"".equals(type)){//°´ ÀàĞÍ²éÕÒ ³ö×â·¿ ¶şÊÖ ·¿  ĞÂ·¿
+
+
+
+   		 if(type!=null&&!"".equals(type)){//æŒ‰ ç±»å‹æŸ¥æ‰¾ å‡ºç§Ÿæˆ¿ äºŒæ‰‹ æˆ¿  æ–°æˆ¿
    			   cc.andTypeEqualTo(type); 
    		 }
-   		 if(area!=null&&!"".equals(area)){//°´ÇøÓò²éÕÒ
+   		 if(area!=null&&!"".equals(area)){//æŒ‰åŒºåŸŸæŸ¥æ‰¾
  			   cc.andAreaEqualTo(area);
  		 }
-   		 if(huxing!=null&&!"".equals(huxing)){//°´»§ĞÍ²éÕÒ
+   		 if(huxing!=null&&!"".equals(huxing)){//æŒ‰æˆ·å‹æŸ¥æ‰¾
 			   cc.andHuxingEqualTo(huxing);
 		 }
-   		 if(startmoney!=null&&!"".equals(startmoney)  ){//×â½ğ´óÓÚµÈÓÚÆğÊ¼½ğ¶î
+   		 if(startmoney!=null&&!"".equals(startmoney)  ){//ç§Ÿé‡‘å¤§äºç­‰äºèµ·å§‹é‡‘é¢
    			 BigDecimal bd=new BigDecimal(startmoney);
    			  cc.andRentpriceGreaterThanOrEqualTo(bd);
    		 }
-   		 if(endmoney!=null&&!"".equals(endmoney)  ){ //×â½ğĞ¡ÓÚµÈÓÚ½áÊø½ğ¶î
+   		 if(endmoney!=null&&!"".equals(endmoney)  ){ //ç§Ÿé‡‘å°äºç­‰äºç»“æŸé‡‘é¢
    			 BigDecimal bd=new BigDecimal(endmoney);
    			  cc.andRentpriceLessThanOrEqualTo(bd);
    		 }
-   		 //°´Ãæ»ı²éÑ¯
+   		 //æŒ‰é¢ç§¯æŸ¥è¯¢
    		 if(mianji!=null&&!"".equals(mianji)){
    			String[] mm= mianji.split("~");
    			cc.andMianjiBetween(Double.parseDouble(mm[0]), Double.parseDouble(mm[1]));   			
    			
    		 }
-   		 
-   		 System.out.println("money:"+startmoney+"-"+endmoney);
-   		 System.out.println("mianji:"+mianji);
-   		 
-   		  
+
+
    		 List<Fangyuan> list=  fd.selectByExample(mq);
    		 request.setAttribute("list", list); 
    		 request.setAttribute("type", type);
    		 request.setAttribute("area", area);
    		 request.setAttribute("huxing", huxing);
-   		 request.setAttribute("money", startmoney+"-"+endmoney);//½ğ¶î·¶Î§
+   		 request.setAttribute("money", startmoney+"-"+endmoney);//é‡‘é¢èŒƒå›´
    		 request.setAttribute("mianji", mianji);
    		 
-   		FangyuanQuery  mq2=new FangyuanQuery();//²éÑ¯³ö×îĞÂ·¢²¼µÄ4ÌõÎ´³É½»µÄ·¿Ô´ĞÅÏ¢½øĞĞÍÆ¼ö
-   		  mq2.createCriteria().andStatusEqualTo("Î´³É½»");
+   		FangyuanQuery  mq2=new FangyuanQuery();//æŸ¥è¯¢å‡ºæœ€æ–°å‘å¸ƒçš„4æ¡æœªæˆäº¤çš„æˆ¿æºä¿¡æ¯è¿›è¡Œæ¨è
+   		  mq2.createCriteria().andStatusEqualTo("æœªæˆäº¤");
            mq2.setOrderByClause(" createtime desc"); 
            mq2.setPageNo(1);
            mq2.setPageSize(4);
@@ -187,20 +188,20 @@ public class FangYuanController {
 	
 	
 	
-		@RequestMapping("jubao.do")//¾Ù±¨·¿Ô´
+		@RequestMapping("jubao.do")//ä¸¾æŠ¥æˆ¿æº
 	  public String  jubaoFangyuan(Integer fid,HttpServletRequest  request){  
 			
 			Fangyuan g=    fd.selectByPrimaryKey(fid); 
-			  String [] pics=  g.getPics().split(",");//°´ÕÕ¶ººÅ²ğ·Ö
+			  String [] pics=  g.getPics().split(",");//æŒ‰ç…§é€—å·æ‹†åˆ†
 			   List<String> piclist=Arrays.asList(pics);
-			        request.setAttribute("piclist", piclist);//Í¼Æ¬µÄ¼¯ºÏ
+			        request.setAttribute("piclist", piclist);//å›¾ç‰‡çš„é›†åˆ
 		   		     		   		     
-		   		  FangyuanQuery fq=new FangyuanQuery();//¸üĞÂ¾Ù±¨ÊıÁ¿
+		   		  FangyuanQuery fq=new FangyuanQuery();//æ›´æ–°ä¸¾æŠ¥æ•°é‡
 					 fq.createCriteria().andFidEqualTo(fid);
 					 Fangyuan ff=new Fangyuan();
 					 if(g.getXujiacount()==null){
 				     ff.setXujiacount(1);
-				     g.setXujiacount(1);//Õ¹Ê¾Ê±Ò²ÊÇ+1Ö®ºóµÄ
+				     g.setXujiacount(1);//å±•ç¤ºæ—¶ä¹Ÿæ˜¯+1ä¹‹åçš„
 					 }else{
 						 ff.setXujiacount( g.getXujiacount()+1);	
 						 g.setXujiacount(g.getXujiacount()+1);
@@ -208,7 +209,7 @@ public class FangYuanController {
 					 fd.updateByExampleSelective(ff, fq);
 					 request.setAttribute("g", g);  
    
-		 //²éÑ¯ Õ¹Ê¾ ·¿Ô´ÆÀÂÛĞÅÏ¢
+		 //æŸ¥è¯¢ å±•ç¤º æˆ¿æºè¯„è®ºä¿¡æ¯
 		   PinglunQuery  pq=new PinglunQuery();
 		       pq.createCriteria().andFidEqualTo(fid);
 		       pq.setOrderByClause(" createtime desc ");
@@ -224,11 +225,11 @@ public class FangYuanController {
 	
     
 	
-	@RequestMapping(value="addfrontFangyuan.do")//Ìí¼ÓĞÅÏ¢ 
-public  String  addfrontFangyuan(@RequestParam("files") CommonsMultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-		String msg="²Ù×÷³É¹¦";
-		String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//»ñÈ¡ ÎÄ¼ş¼ĞµÄÂ·¾¶
-		  System.out.println("path:::::"+path);
+	@RequestMapping(value="addfrontFangyuan.do")//æ·»åŠ ä¿¡æ¯ 
+public  String  addfrontFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
+		String msg="æ“ä½œæˆåŠŸ";
+
+
 		  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){  
 			  return "login.jsp";  
@@ -238,18 +239,9 @@ public  String  addfrontFangyuan(@RequestParam("files") CommonsMultipartFile [] 
 		  String pics="";
 		  if(files!=null||files.length>0){
 			  for(int i=0;i<files.length;i++){
-				  CommonsMultipartFile file=files[i];
+				  MultipartFile file=files[i];
 				  if(!file.isEmpty()){
-					   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//»ñÈ¡ÉÏ´«ÎÄ¼şÃû³Æ 
-					   System.out.println("path:::::"+path+"\\"+fname);
-					   //±ÜÃâÖØ¸´Ãû³Æ¸²¸ÇÎÊÌâ
-					   File f=new File(path+"\\"+fname);//½«ÎÄ¼şÉÏ´«µ½ ¶ÔÓ¦µÄÎ»ÖÃ
-					    try {
-					    	file.transferTo(f);
-						}catch (IOException e) {
-							// TODO Auto-generated catch block
-							e.printStackTrace();
-						} 
+					   String fname = storage.storeImage(file); 
 					    if(i!=files.length-1){
 					    pics+="uploadimg/"+fname+",";
 					    }else{
@@ -264,20 +256,20 @@ public  String  addfrontFangyuan(@RequestParam("files") CommonsMultipartFile [] 
 		  }
 		 
 		  fangyuan.setCreatetime(new Date());
-		  fangyuan.setFaburenid(user.getUid());//·¢²¼·¿Ô´µÄÈË¾ÍÊÇµ±Ç°µÇÂ¼µÄÈËid 
-		  //Èç¹û·¢²¼ÈËÊÇ¹ÜÀíÔ±»òÕßÓÃ»§±¾ÈË·¢²¼Ôò²»ĞèÒªÉóºËÖ±½Ó·¢²¼³öÀ´  
+		  fangyuan.setFaburenid(user.getUid());//å‘å¸ƒæˆ¿æºçš„äººå°±æ˜¯å½“å‰ç™»å½•çš„äººid 
+		  //å¦‚æœå‘å¸ƒäººæ˜¯ç®¡ç†å‘˜æˆ–è€…ç”¨æˆ·æœ¬äººå‘å¸ƒåˆ™ä¸éœ€è¦å®¡æ ¸ç›´æ¥å‘å¸ƒå‡ºæ¥  
 		  if( fangyuan.getWeituorenid().equals(user.getUid())){
-			  fangyuan.setStatus("Î´³É½»");
+			  fangyuan.setStatus("æœªæˆäº¤");
 		  }else{
-			  fangyuan.setStatus("Î¯ÍĞÉóºË")	;
+			  fangyuan.setStatus("å§”æ‰˜å®¡æ ¸")	;
 		  }
 		  
 		  
 	 int result=   fd.insertSelective(fangyuan);
 		 if(result==0){
-			  msg="Ìí¼ÓÊ§°Ü";
+			  msg="æ·»åŠ å¤±è´¥";
 		 }
-	     return "redirect:showfrontFangyuan.do?uid="+user.getUid();//²é¿´ÎÒµÄ·¿Ô´ĞÅÏ¢
+	     return "redirect:showfrontFangyuan.do?uid="+user.getUid();//æŸ¥çœ‹æˆ‘çš„æˆ¿æºä¿¡æ¯
 }
 	
 	
@@ -285,24 +277,24 @@ public  String  addfrontFangyuan(@RequestParam("files") CommonsMultipartFile [] 
 	public String tofrontAddFangyuan(HttpServletRequest request){
 		  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){ 
-			 request.setAttribute("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼");
+			 request.setAttribute("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•");
 	           return "result.jsp";
 		   }   
 		
 		
-		MyuserQuery mq=new MyuserQuery();//Î¯ÍĞÈËÁĞ±í  Î¯ÍĞÈË Ä¬ÈÏÊÇ×Ô¼º µ±Ç°ÓÃ»§ ÆäÓàµÄ¶¼ÊÇ¾­¼ÍÈË
+		MyuserQuery mq=new MyuserQuery();//å§”æ‰˜äººåˆ—è¡¨  å§”æ‰˜äºº é»˜è®¤æ˜¯è‡ªå·± å½“å‰ç”¨æˆ· å…¶ä½™çš„éƒ½æ˜¯ç»çºªäºº
 	 Criteria mc=	mq.createCriteria();
-	          mc.andRoleEqualTo("¾­¼ÍÈË");
+	          mc.andRoleEqualTo("ç»çºªäºº");
 	 
 	 
 	List<Myuser>list=	  md.selectByExample(mq);
-	System.out.println(list);
-		request.setAttribute("mlist", list);//ÓÃ»§ÁĞ±í
+
+		request.setAttribute("mlist", list);//ç”¨æˆ·åˆ—è¡¨
 		return "fangyuanfrontadd.jsp";
 	}
 	
 	
-	@RequestMapping(value="delmyFangyuan.do") //É¾³ıĞÅÏ¢
+	@RequestMapping(value="delmyFangyuan.do") //åˆ é™¤ä¿¡æ¯
 	 
 public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 		 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
@@ -311,18 +303,18 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 		   } 
 		   
 		
-		String msg="²Ù×÷³É¹¦";
+		String msg="æ“ä½œæˆåŠŸ";
 		if(ids!=null&&ids.length>0){
 		try{
 			FangyuanQuery gq=new FangyuanQuery();
 			   gq.createCriteria().andFidIn(Arrays.asList(ids));
 			   fd.deleteByExample(gq);  
 		}catch(Exception e){
-			msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+			msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 		}
 		} 
 		 
-           return "redirect:showfrontFangyuan.do?uid="+user.getUid();//²é¿´ÎÒµÄ·¿Ô´ĞÅÏ¢
+           return "redirect:showfrontFangyuan.do?uid="+user.getUid();//æŸ¥çœ‹æˆ‘çš„æˆ¿æºä¿¡æ¯
 }
     
     
@@ -337,7 +329,7 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
     
     
     
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
+    /////////////////////åç«¯å¤„ç†/////////////////////////////////////////////////////////////////   
     
     
     
@@ -346,20 +338,20 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 	public  String  showFangyuan( Fangyuan   fangyuan  ,HttpServletRequest request){
     	FangyuanQuery  mq=new FangyuanQuery();
     	com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();   
-    	if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//±êÌâ
+    	if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//æ ‡é¢˜
     		    cc.andTitleLike("%"+fangyuan.getTitle()+"%");
 		    }
-		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//·¿Ô´ÀàĞÍ  ³ö×â·¿¶şÊÖ·¿ ĞÂ·¿
+		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//æˆ¿æºç±»å‹  å‡ºç§Ÿæˆ¿äºŒæ‰‹æˆ¿ æ–°æˆ¿
 		    	cc.andTypeEqualTo(fangyuan.getType());
 		    	}
-		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//·¿Ô´×´Ì¬ÒÑ³É½» Î´³É½» Î¯ÍĞÉóºË
+		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//æˆ¿æºçŠ¶æ€å·²æˆäº¤ æœªæˆäº¤ å§”æ‰˜å®¡æ ¸
 		    	cc.andStatusEqualTo(fangyuan.getStatus());
 		    	}
 		    mq.setPageNo(fangyuan.getCurrentPage());
 		    mq.setPageSize(fangyuan.getSize());
 		    
-		    int count =fd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    fangyuan.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =fd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    fangyuan.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Fangyuan> list=  fd.selectByExample(mq);
 		 request.setAttribute("pager",fangyuan); 
@@ -373,40 +365,40 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 	public  String  showmyFangyuan( Fangyuan   fangyuan  ,HttpServletRequest request){
     	 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 		  if(user==null){ 
-			 request.setAttribute("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼");
+			 request.setAttribute("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•");
 	           return "result.jsp";
 		   }   
     	
     	FangyuanQuery  mq=new FangyuanQuery();
     com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();   
-    	if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//±êÌâ
+    	if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//æ ‡é¢˜
     		    cc.andTitleLike("%"+fangyuan.getTitle()+"%");
 		    }
-		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//·¿Ô´ÀàĞÍ  ³ö×â·¿¶şÊÖ·¿ ĞÂ·¿
+		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//æˆ¿æºç±»å‹  å‡ºç§Ÿæˆ¿äºŒæ‰‹æˆ¿ æ–°æˆ¿
 		    	cc.andTypeEqualTo(fangyuan.getType());
 		    	}
-		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//·¿Ô´×´Ì¬ÒÑÊÛ³ö Î´ÊÛ³ö Î¯ÍĞÉóºË
+		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//æˆ¿æºçŠ¶æ€å·²å”®å‡º æœªå”®å‡º å§”æ‰˜å®¡æ ¸
 		    	cc.andStatusEqualTo(fangyuan.getStatus());
 		    	}
 		    mq.setPageNo(fangyuan.getCurrentPage());
 		    mq.setPageSize(fangyuan.getSize());
-		    //ÎÒµÄ·¿Ô´ĞèÒªÏŞ¶¨ ÎÒ·¢²¼µÄ»òÕß ÊÇÎ¯ÍĞ¸øÎÒµÄ
+		    //æˆ‘çš„æˆ¿æºéœ€è¦é™å®š æˆ‘å‘å¸ƒçš„æˆ–è€… æ˜¯å§”æ‰˜ç»™æˆ‘çš„
 		    cc.andWeituorenidEqualTo(user.getUid());
 		    com.pojo.FangyuanQuery.Criteria  cc2=mq.createCriteria();
 		    cc2.andFaburenidEqualTo(user.getUid()); 
-		    if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//±êÌâ
+		    if(fangyuan!=null&&fangyuan.getTitle()!=null&&!"".equals(fangyuan.getTitle())){//æ ‡é¢˜
     		    cc2.andTitleLike("%"+fangyuan.getTitle()+"%");
 		    }
-		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//·¿Ô´ÀàĞÍ  ³ö×â·¿¶şÊÖ·¿ ĞÂ·¿
+		    if(fangyuan!=null&&fangyuan.getType()!=null&&!"".equals(fangyuan.getType())){//æˆ¿æºç±»å‹  å‡ºç§Ÿæˆ¿äºŒæ‰‹æˆ¿ æ–°æˆ¿
 		    	cc2.andTypeEqualTo(fangyuan.getType());
 		    	}
-		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//·¿Ô´×´Ì¬ÒÑÊÛ³ö Î´ÊÛ³ö Î¯ÍĞÉóºË
+		    if(fangyuan!=null&&fangyuan.getStatus()!=null&&!"".equals(fangyuan.getStatus())){//æˆ¿æºçŠ¶æ€å·²å”®å‡º æœªå”®å‡º å§”æ‰˜å®¡æ ¸
 		    	cc2.andStatusEqualTo(fangyuan.getStatus());
 		    	}
 		    mq.or(cc2);
 		    
-		    int count =fd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    fangyuan.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =fd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    fangyuan.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Fangyuan> list=  fd.selectByExample(mq);
 		 request.setAttribute("pager",fangyuan); 
@@ -417,38 +409,29 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
     
     
     
-		@RequestMapping(value="back/addFangyuan.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="back/addFangyuan.do",produces="application/json")//æ·»åŠ ä¿¡æ¯
 		@ResponseBody
-	public  String  addFangyuan(@RequestParam("files") CommonsMultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
-			String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//»ñÈ¡ ÎÄ¼ş¼ĞµÄÂ·¾¶
-			  System.out.println("path:::::"+path);
+	public  Map<String, Object>  addFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
+			String msg="æ“ä½œæˆåŠŸ";
+
+
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
+				  Map<String, Object> json = new LinkedHashMap<>();
+		          json.put("success", "success");
+		          json.put("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•"); 
+		          json.put("url", "login.jsp"); 
+
+				  return json;  
 			   } 
 			  
 			  
 			  String pics="";
 			  if(files!=null||files.length>0){
 				  for(int i=0;i<files.length;i++){
-					  CommonsMultipartFile file=files[i];
+					  MultipartFile file=files[i];
 					  if(!file.isEmpty()){
-						   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//»ñÈ¡ÉÏ´«ÎÄ¼şÃû³Æ 
-						   System.out.println("path:::::"+path+"\\"+fname);
-						   //±ÜÃâÖØ¸´Ãû³Æ¸²¸ÇÎÊÌâ
-						   File f=new File(path+"\\"+fname);//½«ÎÄ¼şÉÏ´«µ½ ¶ÔÓ¦µÄÎ»ÖÃ
-						    try {
-						    	file.transferTo(f);
-							}catch (IOException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} 
+						   String fname = storage.storeImage(file); 
 						    if(i!=files.length-1){
 						    pics+="uploadimg/"+fname+",";
 						    }else{
@@ -463,25 +446,25 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 			  }
 			 
 			  fangyuan.setCreatetime(new Date());
-			  fangyuan.setFaburenid(user.getUid());//·¢²¼·¿Ô´µÄÈË¾ÍÊÇµ±Ç°µÇÂ¼µÄÈËid 
-			  //Èç¹û·¢²¼ÈËÊÇ¹ÜÀíÔ±»òÕßÓÃ»§±¾ÈË·¢²¼Ôò²»ĞèÒªÉóºËÖ±½Ó·¢²¼³öÀ´  
-			  if(user.getRole().equals("¹ÜÀíÔ±")|| fangyuan.getWeituorenid().equals(user.getUid())){
-				  fangyuan.setStatus("Î´³É½»");
+			  fangyuan.setFaburenid(user.getUid());//å‘å¸ƒæˆ¿æºçš„äººå°±æ˜¯å½“å‰ç™»å½•çš„äººid 
+			  //å¦‚æœå‘å¸ƒäººæ˜¯ç®¡ç†å‘˜æˆ–è€…ç”¨æˆ·æœ¬äººå‘å¸ƒåˆ™ä¸éœ€è¦å®¡æ ¸ç›´æ¥å‘å¸ƒå‡ºæ¥  
+			  if(user.getRole().equals("ç®¡ç†å‘˜")|| fangyuan.getWeituorenid().equals(user.getUid())){
+				  fangyuan.setStatus("æœªæˆäº¤");
 			  }else{
-				  fangyuan.setStatus("Î¯ÍĞÉóºË")	;
+				  fangyuan.setStatus("å§”æ‰˜å®¡æ ¸")	;
 			  }
 			  
 			  
 		 int result=   fd.insertSelective(fangyuan);
 			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
+				  msg="æ·»åŠ å¤±è´¥";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
 	        // return "result.jsp";
 	}
 		
@@ -490,19 +473,19 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 		public String toAdd(HttpServletRequest request){
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				 request.setAttribute("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼");
+				 request.setAttribute("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•");
 		           return "result.jsp";
 			   }   
 			
 			
-			MyuserQuery mq=new MyuserQuery();//Î¯ÍĞÈËÁĞ±í  Î¯ÍĞÈË Ä¬ÈÏÊÇ×Ô¼º µ±Ç°ÓÃ»§ ÆäÓàµÄ¶¼ÊÇ¾­¼ÍÈË
+			MyuserQuery mq=new MyuserQuery();//å§”æ‰˜äººåˆ—è¡¨  å§”æ‰˜äºº é»˜è®¤æ˜¯è‡ªå·± å½“å‰ç”¨æˆ· å…¶ä½™çš„éƒ½æ˜¯ç»çºªäºº
 		 Criteria mc=	mq.createCriteria();
-		          mc.andRoleEqualTo("¾­¼ÍÈË");
+		          mc.andRoleEqualTo("ç»çºªäºº");
 		 
 		 
 		List<Myuser>list=	  md.selectByExample(mq);
-		System.out.println(list);
-			request.setAttribute("mlist", list);//ÓÃ»§ÁĞ±í
+
+			request.setAttribute("mlist", list);//ç”¨æˆ·åˆ—è¡¨
 			return "fangyuanAdd.jsp";
 		}
 		
@@ -518,63 +501,63 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 		
 		
 	
-		@RequestMapping(value="back/delFangyuan.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
+		@RequestMapping(value="back/delFangyuan.do",produces="application/json") //åˆ é™¤ä¿¡æ¯
 		@ResponseBody
-   public String  delFangyuan(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
+   public Map<String, Object>  delFangyuan(Integer[]  ids ,HttpServletRequest  request){
+
+			String msg="æ“ä½œæˆåŠŸ";
 			if(ids!=null&&ids.length>0){
 			try{
 				FangyuanQuery gq=new FangyuanQuery();
 				   gq.createCriteria().andFidIn(Arrays.asList(ids));
 				   fd.deleteByExample(gq);  
 			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+				msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 		@RequestMapping("back/toupdateFangyuan.do")
    	  public String  showOneFangyuan(Integer fid,HttpServletRequest  request){
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				 request.setAttribute("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼");
+				 request.setAttribute("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•");
 		           return "result.jsp";
 			   }   
 			
-			MyuserQuery mq=new MyuserQuery();//Î¯ÍĞÈËÁĞ±í  Î¯ÍĞÈË Ä¬ÈÏÊÇ×Ô¼º µ±Ç°ÓÃ»§ ÆäÓàµÄ¶¼ÊÇ¾­¼ÍÈË
+			MyuserQuery mq=new MyuserQuery();//å§”æ‰˜äººåˆ—è¡¨  å§”æ‰˜äºº é»˜è®¤æ˜¯è‡ªå·± å½“å‰ç”¨æˆ· å…¶ä½™çš„éƒ½æ˜¯ç»çºªäºº
 		 Criteria mc=	mq.createCriteria();
-		          mc.andRoleEqualTo("¾­¼ÍÈË");
+		          mc.andRoleEqualTo("ç»çºªäºº");
 		 
 		 
 		List<Myuser>list=	  md.selectByExample(mq);
-		System.out.println(list);
-			request.setAttribute("mlist", list);//ÓÃ»§ÁĞ±í
+
+			request.setAttribute("mlist", list);//ç”¨æˆ·åˆ—è¡¨
 			
 			Fangyuan g=    fd.selectByPrimaryKey(fid);
 		   		     request.setAttribute("g", g);  
 		   		     return "fangyuanUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateFangyuan.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updateFangyuan.do",produces="application/json")
 		@ResponseBody
-		public String  updateFangyuan(@RequestParam("files") CommonsMultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
-			String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//»ñÈ¡ ÎÄ¼ş¼ĞµÄÂ·¾¶
-			  System.out.println("path:::::"+path);
+		public Map<String, Object>  updateFangyuan(@RequestParam("files") MultipartFile [] files,Fangyuan  fangyuan ,HttpServletRequest request){
+			String msg="æ“ä½œæˆåŠŸ";
+
+
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
+				  Map<String, Object> json = new LinkedHashMap<>();
+		          json.put("success", "success");
+		          json.put("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•"); 
+		          json.put("url", "login.jsp"); 
+
+				  return json;  
 			   } 
 			  
 			 // System.out.println("1111111"+fangyuan.getPics());
@@ -582,18 +565,9 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 			  String pics="";
 			  if(files!=null&&files.length>0){
 				  for(int i=0;i<files.length;i++){
-					  CommonsMultipartFile file=files[i];
+					  MultipartFile file=files[i];
 					  if(!file.isEmpty()){
-						   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//»ñÈ¡ÉÏ´«ÎÄ¼şÃû³Æ 
-						   System.out.println("path:::::"+path+"\\"+fname);
-						   //±ÜÃâÖØ¸´Ãû³Æ¸²¸ÇÎÊÌâ
-						   File f=new File(path+"\\"+fname);//½«ÎÄ¼şÉÏ´«µ½ ¶ÔÓ¦µÄÎ»ÖÃ
-						    try {
-						    	file.transferTo(f);
-							}catch (IOException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} 
+						   String fname = storage.storeImage(file); 
 						    if(i!=files.length-1){
 						    pics+="uploadimg/"+fname+",";
 						    }else{
@@ -614,52 +588,51 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 			FangyuanQuery cq=new FangyuanQuery();
 			    cq.createCriteria().andFidEqualTo(fangyuan.getFid());
 			  int result=   fd.updateByExampleSelective(fangyuan, cq);
-	          System.out.println("qqqq"); 
-			   
+
 	        //  return "redirect:showFangyuan.do";
 	           
 	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+	          //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+
+			  return json;
 		}
 	 
-		@RequestMapping(value="back/updateFangyuantongguo.do") //ÉóºËÍ¨¹ı¹¦ÄÜ
+		@RequestMapping(value="back/updateFangyuantongguo.do") //å®¡æ ¸é€šè¿‡åŠŸèƒ½
 		public String  updateFangyuantongguo(Fangyuan  fangyuan,HttpServletRequest request){ 
 			
 			FangyuanQuery cq=new FangyuanQuery();
 			    cq.createCriteria().andFidEqualTo(fangyuan.getFid());
-			    fangyuan.setStatus("Î´³É½»");//ÒÑ³É½» Î´³É½» Î¯ÍĞÉóºË
+			    fangyuan.setStatus("æœªæˆäº¤");//å·²æˆäº¤ æœªæˆäº¤ å§”æ‰˜å®¡æ ¸
 			  int result=   fd.updateByExampleSelective(fangyuan, cq);
-	          System.out.println("qqqq"); 
-	          request.setAttribute("msg", "²Ù×÷³É¹¦ÁË");
+
+	          request.setAttribute("msg", "æ“ä½œæˆåŠŸäº†");
 	           return "result.jsp";
 	          
 	          
 	        
-	        /*  //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();*/
+	        /*  //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+
+			  return json;*/
 		}
 		
-		@RequestMapping(value="back/ajaxtongjifangyuanshuliang.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/ajaxtongjifangyuanshuliang.do",produces="application/json")
 		@ResponseBody
-		public String  ajaxtongjifangyuanshuliang(Fangyuan  fangyuan ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
+		public Map<String, Object>  ajaxtongjifangyuanshuliang(Fangyuan  fangyuan ,HttpServletRequest request){
+			String msg="æ“ä½œæˆåŠŸ";
 			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
 			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "nosession");
-		          json.accumulate("msg", "µÇÂ¼³¬Ê±ÇëÖØĞÂµÇÂ¼"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
+				  Map<String, Object> json = new LinkedHashMap<>();
+		          json.put("success", "nosession");
+		          json.put("msg", "ç™»å½•è¶…æ—¶è¯·é‡æ–°ç™»å½•"); 
+		          json.put("url", "login.jsp"); 
+
+				  return json;  
 			   }  
 			
 			FangyuanQuery cq=new FangyuanQuery();
@@ -669,11 +642,11 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 	    int xinfang=0;
 	    int chuzufang=0;
 	            for(Fangyuan f:list){
-	                if("¶şÊÖ·¿".equals(f.getType())){
+	                if("äºŒæ‰‹æˆ¿".equals(f.getType())){
 	                	ershoufang++;
-	                }else  if("ĞÂ·¿".equals(f.getType())){
+	                }else  if("æ–°æˆ¿".equals(f.getType())){
 	                	xinfang++;
-	                }else  if("³ö×â·¿".equals(f.getType())){
+	                }else  if("å‡ºç§Ÿæˆ¿".equals(f.getType())){
 	                	chuzufang++;
 	                }	 
 	            }
@@ -682,13 +655,13 @@ public String  delmyFangyuan(Integer[]  ids ,HttpServletRequest  request){
 			   
 	           
 	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	          json.accumulate("exc", ershoufang+","+xinfang+","+chuzufang);//·¿Ô´ÊıÁ¿Í³¼Æ
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+	          //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+	          json.put("exc", ershoufang+","+xinfang+","+chuzufang);//æˆ¿æºæ•°é‡ç»Ÿè®¡
+
+			  return json;
 		}	
 		
 		

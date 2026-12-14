@@ -1,0 +1,15 @@
+# Local disposable demonstration only. Never publish this demo service to the internet.
+services:
+  estate:
+    build: .
+    image: estate-workspace:0.6.0-demo
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      SERVER_ADDRESS: 0.0.0.0
+    command: ["--server.address=0.0.0.0"]
+    ports:
+      - "127.0.0.1:18080:8080"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"

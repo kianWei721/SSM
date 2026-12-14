@@ -16,3 +16,6 @@
 !.env.example
 /WebContent/uploadimg/*
 /WebContent/uploadhetong/*
+
+/frontend/test-results/
+/frontend/playwright-report/

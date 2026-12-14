@@ -42,7 +42,8 @@ jobs:
           set -euo pipefail
           java -jar target/real-estate.war --spring.profiles.active=demo > target/demo.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; tail -n 80 target/demo.log' EXIT
+          log_path="$PWD/target/demo.log"
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 80 "$log_path" || true' EXIT
           ready=0
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8080/api/v1/listings -o target/listings.json; then
@@ -54,6 +55,15 @@ jobs:
           curl -fsS http://127.0.0.1:8080/app/index.html | grep -q 'id="app"'
           cd frontend
           npm run test:e2e
+      - name: Verify local Docker Compose deployment
+        run: |
+          set -euo pipefail
+          trap 'docker compose logs --no-color; docker compose down --remove-orphans' EXIT
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:18080/api/v1/listings -o target/docker-listings.json
+          python3 -c 'import json; assert json.load(open("target/docker-listings.json"))["total"] == 3'
+          curl -fsS http://127.0.0.1:18080/app/index.html | grep -q 'id="app"'
       - name: Upload WAR and portal previews
         uses: actions/upload-artifact@v4
         with:
@@ -62,6 +72,7 @@ jobs:
             target/real-estate.war
             target/portal-preview.png
             target/workspace-preview.png
+            target/resource-preview.png
             frontend/package-lock.json
           if-no-files-found: error
       - name: Upload diagnostics on failure

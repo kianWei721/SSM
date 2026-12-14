@@ -112,7 +112,7 @@
     values (#{bid,jdbcType=INTEGER}, #{title,jdbcType=VARCHAR}, #{daan,jdbcType=VARCHAR}, 
       #{createtime,jdbcType=TIMESTAMP})
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Baike" >
+  <insert id="insertSelective" parameterType="com.pojo.Baike" useGeneratedKeys="true" keyProperty="bid">
     insert into baike
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="bid != null" >

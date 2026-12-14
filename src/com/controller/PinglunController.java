@@ -29,37 +29,22 @@ import java.util.LinkedHashMap;
 
 @Controller
 public class PinglunController {
+    @Autowired private com.service.ResourceHubService hub;
+    private Myuser actor(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
+    }
     @Autowired
 	private PinglunDao  pd; 
     
     
     
-	@RequestMapping(value="addfrontpinglun.do")//前台添加评论信息 
-public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
-		 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-		  if(user==null){  
-			  request.setAttribute("message", "<script>alert('超时或未登录请重新登录')</script>");
-			  return "login.jsp";  
-		   } 
-		pinglun.setUid(user.getUid());
-		pinglun.setCreatetime(new Date()); 
-		String msg="操作成功";
-	 int result=   pd.insertSelective(pinglun);
-		 if(result==0){
-			  msg="操作失败";
-		 }
-		 request.setAttribute("message", "<script>alert(\""+msg+"\")</script>");
-		 return "redirect:toshowFangyuan.do?fid="+pinglun.getFid();
- 
-} 
-    
-    
-    
-    
-    
-    /////////////////////后端处理/////////////////////////////////////////////////////////////////   
-     
-    
+	@org.springframework.web.bind.annotation.PostMapping("addfrontpinglun.do")
+    public String addfrontPinglun(Pinglun input, HttpServletRequest request) {
+        hub.comment(actor(request), input.getFid(), input.getContent());
+        return "redirect:toshowFangyuan.do?fid=" + input.getFid();
+    }
+
     @RequestMapping("back/showPinglun.do")
 	public  String  showEmployee( Pinglun   pinglun  ,HttpServletRequest request){
     	PinglunQuery  mq=new PinglunQuery();
@@ -81,37 +66,14 @@ public  String  addfrontPinglun(Pinglun  pinglun ,HttpServletRequest request){
 	}
 	
  
-		@RequestMapping(value="back/addPinglun.do",produces="application/json")//添加信息
-		@ResponseBody
-	public  Map<String, Object>  addPinglun(Pinglun  pinglun ,HttpServletRequest request){
-			 Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-			  if(user==null){ 
-				  Map<String, Object> json = new LinkedHashMap<>();
-		          json.put("success", "success");
-		          json.put("msg", "登录超时请重新登录"); 
-		          json.put("url", "login.jsp"); 
+		@org.springframework.web.bind.annotation.PostMapping(value="back/addPinglun.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> addPinglun(Pinglun input, HttpServletRequest request) {
+        hub.comment(actor(request), input.getFid(), input.getContent());
+        return Map.of("success","success","msg","操作成功");
+    }
 
-				  return json;  
-			   } 
-			pinglun.setUid(user.getUid());
-			pinglun.setCreatetime(new Date());
-			
-			String msg="操作成功";
-		 int result=   pd.insertSelective(pinglun);
-			 if(result==0){
-				  msg="添加失败";
-			 }
-		 
-		 Map<String, Object> json = new LinkedHashMap<>();
-	          json.put("success", "success");
-	          json.put("msg", msg); 
-
-			   return json; 
-	        // return "result.jsp";
-	} 
-		
-		
-		@RequestMapping(value="back/delPinglun.do",produces="application/json") //删除信息
+    @RequestMapping(value="back/delPinglun.do",produces="application/json") //删除信息
 		@ResponseBody
    public Map<String, Object>  delPinglun(Integer[]  ids ,HttpServletRequest  request){
 

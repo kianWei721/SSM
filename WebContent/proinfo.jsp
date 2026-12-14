@@ -34,7 +34,7 @@
    <c:if test="${g.type=='出租房' }">   
      ¥<strong>${g.rentprice }</strong>元</a><br />
    </c:if> 
-     <a href="guanzhuadd.do?fid=${g.fid}"   class="projrgwc">关注房源</a> 
+     <form action="guanzhuadd.do" method="post" style="display:inline"><input type="hidden" name="fid" value="${g.fid}"><button type="submit" class="projrgwc">关注房源</button></form> 
      <a class="projrgwc" id="iwantyuyue" >预约看房</a> 
      
     </div><!--xun-car/-->
@@ -74,7 +74,7 @@
        <dd>
          
         <div class="guantext">${pl.myuser.name } 说:</div>
-        <div class="guantext">${pl.content }</div>
+        <div class="guantext"><c:out value="${pl.content}"/></div>
         <div class="guantext2">评论时间：<fmt:formatDate value="${pl.createtime}" pattern="yyyy-MM-dd HH:mm:ss" />    </div>
        </dd> 
        <div class="clearfix"></div>

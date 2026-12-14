@@ -16,3 +16,17 @@ CREATE TABLE IF NOT EXISTS yuyue (
 );
 CREATE INDEX IF NOT EXISTS idx_listing_status ON fangyuan(status);
 CREATE INDEX IF NOT EXISTS idx_appointment_listing ON yuyue(fid, uid, status);
+
+CREATE TABLE IF NOT EXISTS guanzhu (
+ gid INT AUTO_INCREMENT PRIMARY KEY, uid INT NOT NULL, fid INT NOT NULL, UNIQUE(uid,fid)
+);
+CREATE TABLE IF NOT EXISTS pinglun (
+ pid INT AUTO_INCREMENT PRIMARY KEY, fid INT NOT NULL, uid INT NOT NULL, content VARCHAR(1000), createtime TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS baike (
+ bid INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200), daan VARCHAR(4000), createtime TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS hetong (
+ hid INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200), path VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS idx_comment_listing ON pinglun(fid,pid);

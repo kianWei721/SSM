@@ -5,14 +5,19 @@ import { dateLabel, price, tone } from './format'
 import type { Agent, Appointment, Listing, ListingInput, User } from './types'
 import ListingCard from './components/ListingCard.vue'
 import ListingArtwork from './components/ListingArtwork.vue'
+import ResourceHub from './components/ResourceHub.vue'
+import ListingCommunity from './components/ListingCommunity.vue'
 
-type View = 'discover' | 'listings' | 'appointments' | 'managed'
+type View = 'discover' | 'listings' | 'appointments' | 'managed' | 'favorites' | 'articles' | 'templates'
 type Modal = 'login' | 'register' | 'detail' | 'listing' | 'booking' | 'decision' | null
 const navigation: { id: View; label: string; icon: string; public: boolean }[] = [
   { id: 'discover', label: '房源发现', icon: '⌂', public: true },
   { id: 'listings', label: '房源管理', icon: '▤', public: false },
   { id: 'appointments', label: '我的预约', icon: '◷', public: false },
   { id: 'managed', label: '预约处理', icon: '☷', public: false },
+  { id: 'favorites', label: '我的收藏', icon: '♡', public: false },
+  { id: 'articles', label: '房产百科', icon: '▧', public: true },
+  { id: 'templates', label: '合同模板', icon: '▱', public: false },
 ]
 const view = ref<View>('discover')
 const user = ref<User | null>(null)
@@ -43,6 +48,8 @@ const decision = ref({ status: 'ACCEPTED', reply: '' })
 const isAdmin = computed(() => user.value?.role === '管理员')
 const heading = computed(() => navigation.find(item => item.id === view.value)?.label ?? '房源发现')
 const isListingView = computed(() => view.value === 'discover' || view.value === 'listings')
+const resourceView = computed(() => ['favorites', 'articles', 'templates'].includes(view.value))
+const resourceKind = computed<'favorites' | 'articles' | 'templates'>(() => view.value === 'favorites' || view.value === 'templates' ? view.value : 'articles')
 const maxPage = computed(() => Math.max(1, Math.ceil(total.value / 9)))
 const pending = computed(() => isListingView.value ? listings.value.filter(x => x.status === '委托审核').length : appointments.value.filter(x => x.status === '申请').length)
 const available = computed(() => isListingView.value ? listings.value.filter(x => x.status === '未成交').length : appointments.value.filter(x => x.status === '同意').length)
@@ -61,6 +68,7 @@ function dialogCancel(event: Event) { event.preventDefault(); closeModal() }
 
 async function load() {
   const requestId = ++sequence
+  if (resourceView.value) { busy.value = false; error.value = ''; return }
   busy.value = true; error.value = ''
   try {
     if (view.value === 'discover') {
@@ -86,7 +94,7 @@ async function load() {
   } finally { if (requestId === sequence) busy.value = false }
 }
 function navigate(next: View) {
-  if (next !== 'discover' && !user.value) { openModal('login'); return }
+  if (!navigation.find(item => item.id === next)?.public && !user.value) { openModal('login'); return }
   view.value = next; page.value = 1; notice.value = ''
   listings.value = []; appointments.value = []; total.value = 0
   void load()
@@ -193,15 +201,16 @@ onMounted(async () => {
           </div>
           <svg class="hero-art" viewBox="0 0 430 230" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><circle cx="345" cy="53" r="36" opacity=".2"/><path d="M10 205H420M65 205V118L150 69L235 118V205M150 69L215 30L300 79V205M235 118L300 79M122 205V151L177 119V205M300 79L354 48L407 79V205M354 48V205M300 113L354 82L407 113M300 148L354 117L407 148M300 182L354 151L407 182" stroke-width="1.6"/><path d="M74 130H226M74 160H226M74 190H226M94 107V205M118 92V205M150 69V205M183 88V205M209 103V205M235 99L300 60M235 142L300 103M235 184L300 146M256 104V205M278 91V205" opacity=".55"/><path d="M22 205V155L38 135L54 155V205M20 175H55M390 205V174" opacity=".5"/></g></svg>
         </section>
-        <section v-else class="page-heading"><div><span class="eyebrow">OPERATIONS / {{ isListingView ? 'LISTINGS' : 'APPOINTMENTS' }}</span><h1>{{ heading }}</h1><p>{{ view === 'listings' ? '管理发布、委托、审核与房源状态。' : view === 'appointments' ? '查看个人看房申请及处理进展。' : '处理管理范围内的客户看房申请。' }}</p></div><button v-if="view === 'listings'" class="button primary" @click="openListing()">＋ 新建房源</button><button v-else class="button secondary" @click="load">↻ 刷新列表</button></section>
+        <section v-else-if="!resourceView" class="page-heading"><div><span class="eyebrow">OPERATIONS / {{ isListingView ? 'LISTINGS' : 'APPOINTMENTS' }}</span><h1>{{ heading }}</h1><p>{{ view === 'listings' ? '管理发布、委托、审核与房源状态。' : view === 'appointments' ? '查看个人看房申请及处理进展。' : '处理管理范围内的客户看房申请。' }}</p></div><button v-if="view === 'listings'" class="button primary" @click="openListing()">＋ 新建房源</button><button v-else class="button secondary" @click="load">↻ 刷新列表</button></section>
         <div v-if="notice" class="alert success" role="status">{{ notice }}<button @click="notice = ''" aria-label="关闭提示">×</button></div>
         <div v-if="error" class="alert error" role="alert">{{ error }}<button @click="load">重试</button></div>
-        <section v-if="view !== 'discover'" class="metrics" aria-label="当前列表概览">
+        <section v-if="view !== 'discover' && !resourceView" class="metrics" aria-label="当前列表概览">
           <div><span>当前列表记录</span><strong>{{ total }}</strong><small>最多展示最近 100 条</small></div>
           <div><span>待处理</span><strong>{{ pending }}</strong><small>需要跟进的业务</small></div>
           <div><span>{{ isListingView ? '未成交' : '已同意' }}</span><strong>{{ available }}</strong><small>当前列表状态统计</small></div>
         </section>
-        <section class="content-panel">
+        <ResourceHub v-if="resourceView" :key="resourceKind" :kind="resourceKind" :user="user" @select="showListing"/>
+        <section v-else class="content-panel">
           <div class="section-header"><div><span class="eyebrow">{{ view === 'discover' ? 'EXPLORE LISTINGS' : 'RECORDS' }}</span><h2>{{ view === 'discover' ? '精选房源' : '业务记录' }} <span class="count">{{ total }}</span></h2></div>
             <div v-if="view === 'discover'" class="filters" aria-label="按房源类型筛选"><button v-for="type in types" :key="type" :class="{selected: category === type}" :aria-pressed="category === type" @click="filter(type)">{{ type || '全部' }}</button></div><button v-else class="button secondary compact" @click="load">刷新</button>
           </div>
@@ -227,7 +236,7 @@ onMounted(async () => {
         <form class="form" @submit.prevent="signIn"><label>账号<input v-model.trim="auth.login" required autocomplete="username" maxlength="100"></label><label>密码<input v-model="auth.password" type="password" required :autocomplete="modal === 'login' ? 'current-password' : 'new-password'" :minlength="modal === 'register' ? 8 : undefined" maxlength="72"></label><label>账户角色<select v-model="auth.role"><option>普通用户</option><option>经纪人</option><option v-if="modal === 'login'">管理员</option></select></label><template v-if="modal === 'register'"><label>姓名<input v-model.trim="auth.name" required maxlength="100"></label><label>联系电话<input v-model.trim="auth.phone" required maxlength="30" type="tel"></label></template><button class="button primary full" :disabled="modalBusy" type="submit">{{ modalBusy ? '处理中…' : modal === 'login' ? '登录' : '注册' }}</button></form>
         <div class="switch-auth"><button class="text-button" @click="auth.role = '普通用户'; openModal(modal === 'login' ? 'register' : 'login')">{{ modal === 'login' ? '没有账号？立即注册' : '已有账号？返回登录' }}</button></div>
       </template>
-      <template v-else-if="modal === 'detail' && selected"><ListingArtwork :listing="selected"/><h2>{{ selected.title }}</h2><div class="detail-price">{{ price(selected) }}</div><div class="detail-meta"><span>{{ selected.area || '区域待补充' }}</span><span>{{ selected.areaSize ?? '—' }} m²</span><span class="tag" :class="tone(selected.status)">{{ selected.status }}</span></div><p class="description">{{ selected.description || '暂未提供房源描述。' }}</p><button v-if="canBook(selected)" class="button primary full" @click="openBooking(selected)">预约看房</button></template>
+      <template v-else-if="modal === 'detail' && selected"><ListingArtwork :listing="selected"/><h2>{{ selected.title }}</h2><div class="detail-price">{{ price(selected) }}</div><div class="detail-meta"><span>{{ selected.area || '区域待补充' }}</span><span>{{ selected.areaSize ?? '—' }} m²</span><span class="tag" :class="tone(selected.status)">{{ selected.status }}</span></div><p class="description">{{ selected.description || '暂未提供房源描述。' }}</p><button v-if="canBook(selected)" class="button primary full" @click="openBooking(selected)">预约看房</button><ListingCommunity :key="selected.id" :listing="selected" :user="user" @login="openModal('login')"/></template>
       <template v-else-if="modal === 'listing'"><span class="eyebrow">LISTING MANAGEMENT</span><h2>{{ editingId == null ? '发布新房源' : '编辑房源资料' }}</h2><p>房源归属和业务状态由服务端管理。</p><form class="form" @submit.prevent="submitListing"><label>房源标题<input v-model.trim="form.title" required maxlength="200"></label><div class="form-row"><label>类型<select v-model="form.type"><option>新房</option><option>二手房</option><option>出租房</option></select></label><label>面积 (m²)<input v-model.number="form.areaSize" type="number" required min="0.01" step="0.01"></label></div><label v-if="form.type === '出租房'">月租金 (元/月)<input v-model.number="form.rentPrice" type="number" required min="0.01" step="0.01"></label><label v-else>售价 (万元)<input v-model.number="form.salePrice" type="number" required min="0.01" step="0.01"></label><label>区域<input v-model.trim="form.area" maxlength="100" placeholder="例如 滨江区"></label><label v-if="editingId == null">委托经纪人<select v-model="form.agentId"><option :value="null">本人发布</option><option v-for="agent in agents.filter(a => a.id !== user?.id)" :key="agent.id" :value="agent.id">{{ agent.name || '经纪人 #' + agent.id }}</option></select></label><label>房源描述<textarea v-model.trim="form.description" maxlength="2000" rows="3"></textarea></label><button class="button primary full" :disabled="modalBusy" type="submit">{{ modalBusy ? '正在保存…' : '保存房源' }}</button></form></template>
       <template v-else-if="modal === 'booking' && selected"><span class="eyebrow">BOOK A VIEWING</span><h2>提交看房预约</h2><p>{{ selected.title }}</p><form class="form" @submit.prevent="submitBooking"><label>联系电话<input v-model.trim="booking.phone" type="tel" required maxlength="30"></label><label>预约留言<textarea v-model.trim="booking.message" maxlength="1000" rows="4" placeholder="填写期望的看房时间或需求"></textarea></label><button class="button primary full" :disabled="modalBusy" type="submit">确认提交</button></form></template>
       <template v-else-if="modal === 'decision' && selectedAppointment"><span class="eyebrow">APPOINTMENT DECISION</span><h2>{{ decision.status === 'ACCEPTED' ? '同意预约' : decision.status === 'REJECTED' ? '拒绝预约' : '取消预约' }}</h2><p>{{ selectedAppointment.listingTitle || '预约 #' + selectedAppointment.id }}</p><form class="form" @submit.prevent="submitDecision"><label>处理说明（选填）<textarea v-model.trim="decision.reply" maxlength="1000" rows="3"></textarea></label><button class="button primary full" :disabled="modalBusy" type="submit">确认操作</button></form></template>

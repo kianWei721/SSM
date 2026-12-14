@@ -15,3 +15,7 @@ export interface Appointment {
   createdAt: string | number | null; phone: string | null; listingTitle: string | null
 }
 export interface Page<T> { items: T[]; total: number; page: number; size: number }
+
+export interface Comment { id: number; authorId: number; author: string | null; content: string; createdAt: string | number | null }
+export interface Article { id: number; title: string; content: string; createdAt: string | number | null }
+export interface Template { id: number; title: string }

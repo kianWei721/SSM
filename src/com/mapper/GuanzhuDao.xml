@@ -9,7 +9,7 @@
       <association property="myuser" column="uid" select="getbyuid"></association>
   </resultMap>
   <select id="getbyuid" resultType="com.pojo.Myuser">
-     select * from myuser where uid=#{uid}
+     select uid, name, sex, tel, pic, login, role from myuser where uid=#{uid}
   </select>
   
     <select id="getbyfid" resultType="com.pojo.Fangyuan">
@@ -121,7 +121,7 @@
     values (#{gid,jdbcType=INTEGER}, #{uid,jdbcType=INTEGER}, #{fid,jdbcType=INTEGER}
       )
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Guanzhu" >
+  <insert id="insertSelective" parameterType="com.pojo.Guanzhu" useGeneratedKeys="true" keyProperty="gid">
     insert into guanzhu
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="gid != null" >

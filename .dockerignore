@@ -1,0 +1,14 @@
+.git
+.github
+target
+build
+data
+.env*
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+WebContent/app
+WebContent/WEB-INF/lib
+WebContent/uploadimg
+WebContent/uploadhetong

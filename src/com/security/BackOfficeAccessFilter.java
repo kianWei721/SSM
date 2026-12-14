@@ -20,7 +20,9 @@ public class BackOfficeAccessFilter implements Filter {
         "/back/showHetong.do", "/back/addHetong.do", "/back/delHetong.do",
         "/back/hetongAdd.jsp", "/back/hetongList.jsp",
         "/back/showYuyue.do", "/back/showFangyuan.do", "/back/tongji.jsp",
-        "/back/ajaxtongjifangyuanshuliang.do"
+        "/back/showPinglun.do", "/back/delPinglun.do", "/back/updatePinglun.do",
+        "/back/toupdatePinglun.do", "/back/tohuifuPinglun.do", "/back/pinglunList.jsp", "/back/pinglunUpdate.jsp",
+        "/back/pinglunHuifu.jsp", "/back/ajaxtongjifangyuanshuliang.do"
     ));
 
     public void init(FilterConfig config) {}

@@ -1,4 +1,4 @@
-import type { Agent, Appointment, Listing, ListingInput, Page, User } from './types'
+import type { Agent, Appointment, Listing, ListingInput, Page, User, Comment, Article, Template } from './types'
 
 const base = import.meta.env.DEV ? '/api/v1/' : new URL('../api/v1/', window.location.href).pathname
 export class ApiError extends Error {
@@ -35,6 +35,23 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 }
 
 export const api = {
+  favorites: () => request<Listing[]>('favorites'),
+  favoriteState: (id: number) => request<{ saved: boolean }>('favorites/' + id),
+  favorite: (id: number, saved: boolean) => request<void>('favorites/' + id, saved ? 'PUT' : 'DELETE'),
+  comments: (id: number) => request<Comment[]>('listings/' + id + '/comments'),
+  comment: (id: number, content: string) => request<Comment>('listings/' + id + '/comments', 'POST', { content }),
+  deleteComment: (id: number) => request<void>('comments/' + id, 'DELETE'),
+  articles: () => request<Article[]>('articles'),
+  saveArticle: (id: number | null, title: string, content: string) => request<void>(id == null ? 'articles' : 'articles/' + id, id == null ? 'POST' : 'PUT', { title, content }),
+  deleteArticle: (id: number) => request<void>('articles/' + id, 'DELETE'),
+  templates: () => request<Template[]>('templates'),
+  templateDownload: (id: number) => base + 'templates/' + id + '/download',
+  uploadTemplate: async (title: string, file: File) => {
+    const body = new FormData(); body.append('title', title); body.append('file', file)
+    const response = await fetch(base + 'templates', { method: 'POST', credentials: 'same-origin', headers: { 'X-Estate-Request': '1' }, body })
+    if (!response.ok) throw new ApiError(response.status, fallback[response.status] ?? '上传失败')
+  },
+  deleteTemplate: (id: number) => request<void>('templates/' + id, 'DELETE'),
   me: () => request<User>('auth/me'),
   login: (input: { login: string; password: string; role: string }) => request<User>('auth/login', 'POST', input),
   register: (input: { login: string; password: string; role: string; name: string; phone: string }) => request<void>('auth/register', 'POST', input),

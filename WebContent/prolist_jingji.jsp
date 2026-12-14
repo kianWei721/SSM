@@ -22,7 +22,7 @@
       </div>
       <div class="pro-fang">${g.huxing } ${g.mianji }平 ${g.chaoxiang }向  ${g.louceng}</div>
       <div class="pra-fa">发布人：${g.faburen.name } 委托人:${g.weituoren.name } 发布时间：<fmt:formatDate value="${g.createtime}" pattern="yyyy-MM-dd HH:mm:ss" /> 
-      <br> <a href="delmyFangyuan.do?ids=${g.fid }" onclick="return confirm('是否删除?')"><strong class="red">删除</strong></a>
+      <br> <form action="delmyFangyuan.do" method="post" style="display:inline" onsubmit="return confirm('确认下架?')"><input type="hidden" name="ids" value="${g.fid}"><button type="submit">下架</button></form>
       
       </div>
      </dd>

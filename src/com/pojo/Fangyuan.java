@@ -25,25 +25,17 @@ public class Fangyuan  extends Page  implements Serializable {
 
     private String zhuangxiu;
 
-    /**
-     * 出租 二手 新房
-     */
+    
     private String type;
 
-    /**
-     * 已售出 未售出 委托审核
-     */
+    
     private String status;
 
-    /**
-     * 发布人id 就是谁发布的房源
-     */
+    
     private Integer faburenid;
     private Myuser faburen;
 
-    /**
-     * 委托人id 个人房源委托人和发布人是一个
-     */
+    
     private Integer weituorenid;
     private Myuser weituoren;
     private Date createtime;

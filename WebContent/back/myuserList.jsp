@@ -77,7 +77,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                                     <th>性别</th>
                                     <th>手机</th>
                                     <th>登录名</th>
-                                    <th>密码</th>
+                                    
                                       <th>角色</th>
                                     <th>操作</th></tr>
                                 </thead>
@@ -93,16 +93,14 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                                     <td>${u.sex }</td>
                                     <td>${u.tel }</td>
                                     <td>${u.login }</td>
-                                    <td>${u.pwd }</td>
+                                    
                                     <td>${u.role }</td>
                                    
                                     <td class="td-manage"> 
                                       <a title="编辑"  onclick="xadmin.open('编辑','toupdateMyuser.do?uid=${u.uid}',600,400)" href="javascript:;">
                                         <i class="layui-icon">&#xe642;</i>
                                       </a>
-                                        <a onclick="xadmin.open('修改密码','topwdMyuser.do?uid=${u.uid}',600,400)" title="修改密码" href="javascript:;">
-                                        <i class="layui-icon">&#xe631;</i>
-                                      </a>  
+                                          
                                       <a title="删除" onclick="member_del(this,'${u.uid}')" href="javascript:;">
                                         <i class="layui-icon">&#xe640;</i>
                                       </a>

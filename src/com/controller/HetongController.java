@@ -1,5 +1,6 @@
 package com.controller;
 
+import com.service.FileStorage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -11,15 +12,15 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.BaikeDao;
 import com.dao.HetongDao;
@@ -32,15 +33,19 @@ import com.pojo.HetongQuery;
 import com.pojo.Myuser;
 import com.pojo.MyuserQuery; 
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class HetongController {
     @Autowired
+    private FileStorage storage;
+
+    @Autowired
 	private HetongDao  hd;
     
 	
-    @RequestMapping("showfrontHetong.do")//Ç°Ì¨Õ¹Ê¾ºÏÍ¬
+    @RequestMapping("showfrontHetong.do")//å‰å°å±•ç¤ºåˆåŒ
    	public  String  showfrontHetong( Hetong   hetong  ,HttpServletRequest request){
        	HetongQuery  mq=new HetongQuery();
          
@@ -51,61 +56,25 @@ public class HetongController {
    	}
     
     @RequestMapping("xiazai.do")
-    public  void download(Hetong ht,
-    		HttpServletRequest request, HttpServletResponse response) 
-    		throws Exception { 
-    	String path=  request.getSession().getServletContext().getRealPath("/uploadhetong");//»ñÈ¡ ÎÄ¼ş¼ĞµÄÂ·¾¶
-		  System.out.println("path:::::"+path); 
-		 
-		 
-		   String fname=ht.getPath();
-		    System.out.println("xiazaiffname"+fname);
-		   File f=new File(path+"\\"+fname);//½«ÎÄ¼şÉÏ´«µ½ ¶ÔÓ¦µÄÎ»ÖÃ  
-		   
-    	
-    		    //ÉèÖÃÏìÓ¦Í·ºÍ¿Í»§¶Ë±£´æÎÄ¼şÃû
-    		    response.setCharacterEncoding("utf-8");
-    		    response.setContentType("multipart/form-data");
-    		    response.setHeader("Content-Disposition", "attachment;fileName=demo" + URLEncoder.encode(fname, "UTF-8"));
-    		    //ÓÃÓÚ¼ÇÂ¼ÒÔÍê³ÉµÄÏÂÔØµÄÊı¾İÁ¿£¬µ¥Î»ÊÇbyte
-    		    long downloadedLength = 0l;
-    		    try {
-    		        //´ò¿ª±¾µØÎÄ¼şÁ÷
-    		        InputStream inputStream = new FileInputStream(f);
-    		        //¼¤»îÏÂÔØ²Ù×÷
-    		        OutputStream os = response.getOutputStream();
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> download(Hetong ht) {
+        if (ht.getPath() == null || ht.getPath().isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        HetongQuery query = new HetongQuery();
+        query.createCriteria().andPathEqualTo(ht.getPath());
+        if (hd.countByExample(query) == 0) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        org.springframework.core.io.Resource resource = storage.readContract(ht.getPath());
+        return org.springframework.http.ResponseEntity.ok()
+            .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+            .header("X-Content-Type-Options", "nosniff")
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition.attachment()
+                    .filename(resource.getFilename(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+            .body(resource);
+    }
 
-    		        //Ñ­»·Ğ´ÈëÊä³öÁ÷
-    		        byte[] b = new byte[2048];
-    		        int length;
-    		        while ((length = inputStream.read(b)) > 0) {
-    		            os.write(b, 0, length);
-    		            downloadedLength += b.length;
-    		        }
-    		        // ÕâÀïÖ÷Òª¹Ø±Õ¡£
-    		        os.close();
-    		        inputStream.close();
-    		    } catch (Exception e){
-    		       
-    		        throw e;
-    		    }
-    		    
-    		    
-    		  
-    		}
-    
-    
-
-
-    
-    
-    
-    
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
-    
-    
-    
-    
     @RequestMapping("back/showHetong.do")
 	public  String  showHetong( Hetong   hetong  ,HttpServletRequest request){
     	HetongQuery  mq=new HetongQuery();
@@ -117,8 +86,8 @@ public class HetongController {
     	    mq.setPageNo(hetong.getCurrentPage());
 		    mq.setPageSize(hetong.getSize());
 		    
-		    int count =hd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    hetong.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =hd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    hetong.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Hetong> list=  hd.selectByExample(mq);
 		 request.setAttribute("pager",hetong); 
@@ -128,64 +97,55 @@ public class HetongController {
 	}
 	
  
-		@RequestMapping(value="back/addHetong.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="back/addHetong.do",produces="application/json")//æ·»åŠ ä¿¡æ¯
 		@ResponseBody
-	public  String  addHetong(@RequestParam("file") CommonsMultipartFile file,Hetong  hetong ,HttpServletRequest request){
-			 System.out.println(hetong.getTitle());
-			 System.out.println(hetong.getPath());
-			String msg="²Ù×÷³É¹¦";
-			String path=  request.getSession().getServletContext().getRealPath("/uploadhetong");//»ñÈ¡ ÎÄ¼ş¼ĞµÄÂ·¾¶
-			  System.out.println("path:::::"+path); 
-			 
+	public  Map<String, Object>  addHetong(@RequestParam("file") MultipartFile file,Hetong  hetong ,HttpServletRequest request){
+
+
+			String msg="æ“ä½œæˆåŠŸ";
+
+
 			  if(!file.isEmpty()){
-			   String fname=file.getOriginalFilename();//»ñÈ¡ÉÏ´«ÎÄ¼şÃû³Æ 
-			    
-			   File f=new File(path+"\\"+fname);//½«ÎÄ¼şÉÏ´«µ½ ¶ÔÓ¦µÄÎ»ÖÃ
-			    try {
-			    	file.transferTo(f);
-				}catch (IOException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				} 
-			    hetong.setPath(fname);//´æÎÄ¼şÃû³Æ
+			   String fname = storage.storeContract(file);
+                hetong.setPath(fname);//å­˜æ–‡ä»¶åç§°
 			  }else{
 				  hetong.setPath(null); 
 			  }	 
 		 int result=  hd.insertSelective(hetong);
 			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
+				  msg="æ·»åŠ å¤±è´¥";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
-	         // return "²Ù×÷³É¹¦";
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
+	         // return "æ“ä½œæˆåŠŸ";
 	           // return "result.jsp";
 	}
 		 
 	
-		@RequestMapping(value="back/delHetong.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
+		@RequestMapping(value="back/delHetong.do",produces="application/json") //åˆ é™¤ä¿¡æ¯
 		@ResponseBody
-   public String  delHetong(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
+   public Map<String, Object>  delHetong(Integer[]  ids ,HttpServletRequest  request){
+
+			String msg="æ“ä½œæˆåŠŸ";
 			if(ids!=null&&ids.length>0){
 			try{
 				HetongQuery gq=new HetongQuery();
 				   gq.createCriteria().andHidIn(Arrays.asList(ids));
 				   hd.deleteByExample(gq);  
 			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+				msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 		 
 	

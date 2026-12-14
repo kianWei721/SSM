@@ -1,361 +1,176 @@
 package com.controller;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Arrays;
-import java.util.List;
-
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
-
-import com.dao.MyuserDao; 
 import com.pojo.Myuser;
 import com.pojo.MyuserQuery;
-import com.pojo.MyuserQuery.Criteria;
+import com.service.AccountService;
+import com.service.FileStorage;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 
-import net.sf.json.JSONObject;
-
+/** Legacy page and AJAX adapter for the account application service. */
 @Controller
 public class MyUserController {
-    @Autowired
-	private MyuserDao  md;
-	
-    
-    @RequestMapping("frontLogin.do")  //«∞Ã®”√ªßµ«¬ºπ¶ƒ‹
-    public String frontlogin(Myuser  mu,HttpServletRequest request){
-    	MyuserQuery  mq=new MyuserQuery();
-    	mq.createCriteria().andLoginEqualTo(mu.getLogin()).andPwdEqualTo(mu.getPwd()).andRoleEqualTo(mu.getRole());
-    	
-    	List<Myuser> list=  md.selectByExample(mq);
-   	       String path="/login.jsp";   
-	 
-   		if(list!=null&&list.size()>0){  
-   			
-   		     request.getSession().setAttribute("dangqianyonghu", list.get(0));
-   		            request.setAttribute("message","<script>alert('µ«¬º≥…π¶!')</script>");
-   		           path="index.do";
-   		        }else{
-   		            request.setAttribute("message","<script>alert('µ«¬º ß∞‹!')</script>");
-   		        }
-   		    return path; 
-    	
-    }  
-   
-    
-	@RequestMapping("loginaddMyuser.do")// «∞∂À”√ªß◊¢≤·
-	public  String  loginaddMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser ,HttpServletRequest request){
- 
-		String msg="≤Ÿ◊˜≥…π¶";
-		String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//ªÒ»° Œƒº˛º–µƒ¬∑æ∂
-		  System.out.println("path:::::"+path); 
-		 
-		  if(!file.isEmpty()){
-		   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//ªÒ»°…œ¥´Œƒº˛√˚≥∆ 
-		   System.out.println("path:::::"+path+"\\"+fname);
-		   //±‹√‚÷ÿ∏¥√˚≥∆∏≤∏«Œ Ã‚
-		   File f=new File(path+"\\"+fname);//Ω´Œƒº˛…œ¥´µΩ ∂‘”¶µƒŒª÷√
-		    try {
-		    	file.transferTo(f);
-			}catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			} 
-		    myuser.setPic("uploadimg/"+fname);
-		  }else{
-			  myuser.setPic(null); 
-		  }
-	 int result=   md.insertSelective(myuser); 
-		 
-    if(result>0){
-        request.setAttribute("message","<script>alert('≤Ÿ◊˜≥…π¶!')</script>");
-    }else{
-        request.setAttribute("message","<script>alert('≤Ÿ◊˜ ß∞‹!')</script>");
+    private final AccountService accounts;
+    private final FileStorage storage;
+
+    public MyUserController(AccountService accounts, FileStorage storage) {
+        this.accounts = accounts;
+        this.storage = storage;
     }
-    return "login.jsp"; 
-	
-	}
-    
-    
-	
-		@RequestMapping("showfrontMyuser.do")//’π æœÍœ∏”√ªß–≈œ¢
- 	  public String  showfrontMyuser(Integer uid,HttpServletRequest  request,HttpServletResponse response) throws ServletException, IOException{
-			System.out.println("xxx"+uid);
-			if(request.getSession().getAttribute("dangqianyonghu")==null||uid==null){
-				System.out.println("xxxxx");
-				 request.setAttribute("message", "<script>alert('«Îœ»µ«¬º');<script>");
-				 return "login.jsp";
-			}
-			
-			Myuser g=    md.selectByPrimaryKey(uid);
-		   		     request.setAttribute("g", g);  
-		   		     return "user.jsp"; 
-		}
-		@RequestMapping("showfrontpwdMyuser.do")//’π æœÍœ∏”√ªß√‹¬Î–≈œ¢
-	 	  public String  showfrontpwdMyuser(Integer uid,HttpServletRequest  request){
-				System.out.println("xxx"+uid);
-				Myuser g=    md.selectByPrimaryKey(uid);
-			   		     request.setAttribute("g", g);  
-			   		     return "user_pwd.jsp"; 
-			} 
-		
-		@RequestMapping(value="updatefrontpwdMyuser.do") //∏¸–¬”√ªß√‹¬Î
-		public String  updatefrontpwdMyuser(Myuser  myuser,HttpServletRequest request){ 
-			
-			MyuserQuery cq=new MyuserQuery();
-			    cq.createCriteria().andUidEqualTo(myuser.getUid());
-			   
-			  int result=   md.updateByExampleSelective(myuser, cq);
-	          System.out.println("qqqq"); 
-			   
-	         return "showfrontMyuser.do?uid="+myuser.getUid(); 
-			  
-		}
-		
-		
-		
-		@RequestMapping(value="updatefrontMyuser.do") //∏¸–¬”√ªß–≈œ¢
-		public String  updatefrontMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser,HttpServletRequest request){ 
-			
-			MyuserQuery cq=new MyuserQuery();
-			    cq.createCriteria().andUidEqualTo(myuser.getUid());
-			    String msg="≤Ÿ◊˜≥…π¶";
-				String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//ªÒ»° Œƒº˛º–µƒ¬∑æ∂
-				   
-				 
-				  if(!file.isEmpty()){
-				   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//ªÒ»°…œ¥´Œƒº˛√˚≥∆ 
-				   System.out.println("path:::::"+path+"\\"+fname);
-				   //±‹√‚÷ÿ∏¥√˚≥∆∏≤∏«Œ Ã‚
-				   File f=new File(path+"\\"+fname);//Ω´Œƒº˛…œ¥´µΩ ∂‘”¶µƒŒª÷√
-				    try {
-				    	file.transferTo(f);
-					}catch (IOException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					} 
-				    myuser.setPic("uploadimg/"+fname);
-				  }else{
-					  myuser.setPic(null); 
-				  } 
-			     
-			    
-			  int result=   md.updateByExampleSelective(myuser, cq);
-	          System.out.println("qqqq"); 
-			   
-	         return "showfrontMyuser.do?uid="+myuser.getUid(); 
-			  
-		}
-	
-	//æ≠ºÕ»À ¡–±Ì≤È—Ø
-		 
-			
-			 @RequestMapping("showfrontjingjiren.do")  //«∞Ã®æ≠ºÕ»À¡–±Ì≤È—Ø
-		public  String  showfrontjingji( Myuser   myuser  ,HttpServletRequest request){
-	    	MyuserQuery  mq=new MyuserQuery();
-	    	Criteria cc= mq.createCriteria();    
-	                cc.andRoleEqualTo("æ≠ºÕ»À"); 
-			    
-			 List<Myuser> list=  md.selectByExample(mq); 
-			 request.setAttribute("list", list); 
-			
-			return "user_jingji.jsp";
-		}
-    
-    
-    
-    /////////////////////∫Û∂À¥¶¿Ì/////////////////////////////////////////////////////////////////   
-    
-	 
-    @RequestMapping("back/backlogin.do") //∫ÛÃ®µ«¬Ωπ¶ƒ‹
-    public String login(Myuser  mu,HttpServletRequest request){
-    	MyuserQuery  mq=new MyuserQuery();
-    	mq.createCriteria().andLoginEqualTo(mu.getLogin()).andPwdEqualTo(mu.getPwd()).andRoleEqualTo(mu.getRole());
-    	List<Myuser> list=  md.selectByExample(mq);
-   	       String path="login.jsp";   
-	 
-   		if(list!=null&&list.size()>0){  
-   			
-   		     request.getSession().setAttribute("dangqianyonghu", list.get(0));
-   		            request.setAttribute("message","<script>alert('µ«¬º≥…π¶!')</script>");
-   		           path="index.jsp";
-   		        }else{
-   		            request.setAttribute("message","<script>alert('µ«¬º ß∞‹!')</script>");
-   		        }
-   		    return path;  
-    } 
-    
-    
-    @RequestMapping("back/showMyuser.do")  //∫ÛÃ®¡–±Ì≤È—Ø
-	public  String  showEmployee( Myuser   myuser  ,HttpServletRequest request){
-    	MyuserQuery  mq=new MyuserQuery();
-    	Criteria cc= mq.createCriteria();    
-    	if(myuser!=null&&myuser.getName()!=null&&!"".equals(myuser.getName())){
-		    	cc.andNameLike("%"+myuser.getName()+"%");
-		    }
-		    if(myuser!=null&&myuser.getRole()!=null&&!"".equals(myuser.getRole())){
-		    	cc.andRoleEqualTo(myuser.getRole());
-		    	}
-		    mq.setPageNo(myuser.getCurrentPage());
-		    mq.setPageSize(myuser.getSize());
-		    
-		    int count =md.countByExample(mq); //≤È—Øº«¬º ˝
-		    myuser.setTotalCount(count); //…Ë÷√≤È—Ø≥ˆ¿¥µƒ◊‹º«¬ºÃı ˝
-		    
-		 List<Myuser> list=  md.selectByExample(mq);
-		 request.setAttribute("pager",myuser); 
-		 request.setAttribute("list", list); 
-		
-		return "myuserList.jsp";
-	}
-	
- 
-		@RequestMapping(value="back/addMyuser.do",produces="text/html;charset=UTF-8")//ÃÌº”–≈œ¢
-		@ResponseBody
-	public  String  addMyuser(@RequestParam("file") CommonsMultipartFile file,Myuser  myuser ,HttpServletRequest request){
-			String msg="≤Ÿ◊˜≥…π¶";
-			String path=  request.getSession().getServletContext().getRealPath("/uploadimg");//ªÒ»° Œƒº˛º–µƒ¬∑æ∂
-			  System.out.println("path:::::"+path);
-			  Myuser user=(Myuser) request.getSession().getAttribute("dangqianyonghu"); 
-			  if(user==null){ 
-				  JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg", "µ«¬º≥¨ ±«Î÷ÿ–¬µ«¬º"); 
-		          json.accumulate("url", "login.jsp"); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();  
-			   } 
-			  if(!file.isEmpty()){
-			   String fname= ""+System.currentTimeMillis()+file.getOriginalFilename();//ªÒ»°…œ¥´Œƒº˛√˚≥∆ 
-			   System.out.println("path:::::"+path+"\\"+fname);
-			   //±‹√‚÷ÿ∏¥√˚≥∆∏≤∏«Œ Ã‚
-			   File f=new File(path+"\\"+fname);//Ω´Œƒº˛…œ¥´µΩ ∂‘”¶µƒŒª÷√
-			    try {
-			    	file.transferTo(f);
-				}catch (IOException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				} 
-			    myuser.setPic("uploadimg/"+fname);
-			  }else{
-				  myuser.setPic(null); 
-			  }
-		 int result=   md.insertSelective(myuser);
-			 if(result==0){
-				  msg="ÃÌº” ß∞‹";
-			 }
-		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
-	        // return "result.jsp";
-	}
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-	
-		@RequestMapping(value="back/delMyuser.do",produces="text/html;charset=UTF-8") //…æ≥˝–≈œ¢
-		@ResponseBody
-   public String  delMyuser(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="≤Ÿ◊˜≥…π¶";
-			if(ids!=null&&ids.length>0){
-			try{
-				MyuserQuery gq=new MyuserQuery();
-				   gq.createCriteria().andUidIn(Arrays.asList(ids));
-				   md.deleteByExample(gq);  
-			}catch(Exception e){
-				msg=" ˝æ›¥Ê‘⁄“¿¿µπÿœµ≤ªƒ‹…æ≥˝«Î…æ≥˝–¬‘ˆº”µƒ–≈œ¢";
-			}
-			}
-			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
-   }
-	
-		@RequestMapping("back/toupdateMyuser.do")
-   	  public String  showOneMyuser(Integer uid,HttpServletRequest  request){
-			System.out.println("xxx"+uid);
-			Myuser g=    md.selectByPrimaryKey(uid);
-		   		     request.setAttribute("g", g);  
-		   		     return "myuserUpdate.jsp"; 
-		}
-		
-		@RequestMapping(value="back/updateMyuser.do",produces="text/html;charset=UTF-8")
-		@ResponseBody
-		public String  updateMyuser(Myuser  myuser,HttpServletRequest request){ 
-			
-			MyuserQuery cq=new MyuserQuery();
-			    cq.createCriteria().andUidEqualTo(myuser.getUid());
-			  int result=   md.updateByExampleSelective(myuser, cq);
-	          System.out.println("qqqq"); 
-			   
-	        //  return "redirect:showMyuser.do";
-	          
-	          
-	        
-	          //Ω´“™±ª∑µªÿµΩøÕªß∂Àµƒ∂‘œÛ
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "≤Ÿ◊˜≥…π¶"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
-		}
-	 
-		@RequestMapping(value="back/updatepwd.do",produces="text/html;charset=UTF-8")
-		@ResponseBody
-		public String  updatepwd(Myuser  myuser,HttpServletRequest request){ 
-			String msg="≤Ÿ◊˜ ß∞‹";
-			MyuserQuery cq=new MyuserQuery();
-			    cq.createCriteria().andUidEqualTo(myuser.getUid()) ;
-			  int result=   md.updateByExampleSelective(myuser, cq);
-	           if(result>0){
-	                msg="≤Ÿ◊˜≥…π¶";
-	           } 
-	           //Ω´“™±ª∑µªÿµΩøÕªß∂Àµƒ∂‘œÛ
-		          JSONObject json=new JSONObject();
-		          json.accumulate("success", "success");
-		          json.accumulate("msg",msg ); 
-		           System.out.println("json::"+json.toString());
-				  return json.toString();
-		}
-       
-		@RequestMapping("back/topwdMyuser.do")
-	   	  public String  showMyuser(Integer uid,HttpServletRequest  request){
-				Myuser g=    md.selectByPrimaryKey(uid);
-			   		     request.setAttribute("g", g);  
-			   		     return "myuserpwdUpdate.jsp"; 
-			}
-		
-		
-    
-    
-    
-	
-	
+
+    @PostMapping("frontLogin.do")
+    public String frontlogin(Myuser input, HttpServletRequest request) {
+        return login(input, request, false);
+    }
+
+    @PostMapping("back/backlogin.do")
+    public String login(Myuser input, HttpServletRequest request) {
+        return login(input, request, true);
+    }
+
+    private String login(Myuser input, HttpServletRequest request, boolean backOffice) {
+        Myuser user = accounts.authenticate(input.getLogin(), input.getPwd(), input.getRole(), backOffice);
+        if (user == null) {
+            request.setAttribute("message", "<script>alert('ÁôªÂΩïÂ§±Ë¥•!')</script>");
+            return backOffice ? "login.jsp" : "/login.jsp";
+        }
+        HttpSession session = request.getSession();
+        request.changeSessionId();
+        session.setAttribute("dangqianyonghu", user);
+        return backOffice ? "redirect:/back/index.jsp" : "redirect:/index.do";
+    }
+
+    @PostMapping("loginaddMyuser.do")
+    public String register(@RequestParam(value="file", required=false) MultipartFile file, Myuser input, HttpServletRequest request) {
+        if (!com.security.AccountAccess.isRegistrationRole(input.getRole())) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+        setUploadedPicture(input, file);
+        boolean ok = accounts.register(input, false);
+        request.setAttribute("message", ok ? "<script>alert('Êìç‰ΩúÊàêÂäü!')</script>" : "<script>alert('Êìç‰ΩúÂ§±Ë¥•!')</script>");
+        return "login.jsp";
+    }
+
+    @GetMapping("showfrontMyuser.do")
+    public String showfrontMyuser(Integer uid, HttpServletRequest request) {
+        AccountService.requireOwner(currentUser(request), uid);
+        request.setAttribute("g", accounts.get(uid));
+        return "user.jsp";
+    }
+
+    @GetMapping("showfrontpwdMyuser.do")
+    public String showfrontpwdMyuser(Integer uid, HttpServletRequest request) {
+        AccountService.requireOwner(currentUser(request), uid);
+        request.setAttribute("g", accounts.get(uid));
+        return "user_pwd.jsp";
+    }
+
+    @PostMapping("updatefrontpwdMyuser.do")
+    public String updatefrontpwdMyuser(Myuser input, @RequestParam("oldPwd") String oldPwd, HttpServletRequest request) {
+        if (!accounts.changePassword(currentUser(request), input.getUid(), oldPwd, input.getPwd())) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Incorrect current password");
+        }
+        request.getSession().invalidate();
+        return "redirect:/login.jsp";
+    }
+
+    @PostMapping("updatefrontMyuser.do")
+    public String updatefrontMyuser(@RequestParam(value="file", required=false) MultipartFile file, Myuser input, HttpServletRequest request) {
+        AccountService.requireOwner(currentUser(request), input.getUid());
+        setUploadedPicture(input, file);
+        if (accounts.updateProfile(currentUser(request), input)) {
+            request.getSession().setAttribute("dangqianyonghu", accounts.get(input.getUid()));
+        }
+        return "redirect:/showfrontMyuser.do?uid=" + input.getUid();
+    }
+
+    @GetMapping("showfrontjingjiren.do")
+    public String showfrontjingji(HttpServletRequest request) {
+        MyuserQuery query = new MyuserQuery();
+        query.createCriteria().andRoleEqualTo("ÁªèÁ∫™‰∫∫");
+        request.setAttribute("list", accounts.list(query));
+        return "user_jingji.jsp";
+    }
+
+    @RequestMapping("back/showMyuser.do")
+    public String showEmployee(Myuser input, HttpServletRequest request) {
+        AccountService.requireAdmin(currentUser(request));
+        MyuserQuery query = new MyuserQuery();
+        var criteria = query.createCriteria();
+        if (input.getName() != null && !input.getName().isBlank()) criteria.andNameLike("%" + input.getName() + "%");
+        if (input.getRole() != null && !input.getRole().isBlank()) criteria.andRoleEqualTo(input.getRole());
+        query.setPageNo(input.getCurrentPage());
+        query.setPageSize(input.getSize());
+        query.setOrderByClause("uid desc");
+        input.setTotalCount(accounts.count(query));
+        input.setPwd(null);
+        request.setAttribute("pager", input);
+        request.setAttribute("list", accounts.list(query));
+        return "myuserList.jsp";
+    }
+
+    @PostMapping(value="back/addMyuser.do", produces="application/json")
+    @ResponseBody
+    public Map<String, Object> addMyuser(@RequestParam(value="file", required=false) MultipartFile file, Myuser input, HttpServletRequest request) {
+        AccountService.requireAdmin(currentUser(request));
+        setUploadedPicture(input, file);
+        return result(accounts.register(input, true));
+    }
+
+    @PostMapping(value="back/delMyuser.do", produces="application/json")
+    @ResponseBody
+    public Map<String, Object> delMyuser(Integer[] ids, HttpServletRequest request) {
+        return result(accounts.deleteAccounts(currentUser(request), ids) > 0);
+    }
+
+    @GetMapping("back/toupdateMyuser.do")
+    public String showOneMyuser(Integer uid, HttpServletRequest request) {
+        AccountService.requireAdmin(currentUser(request));
+        request.setAttribute("g", accounts.get(uid));
+        return "myuserUpdate.jsp";
+    }
+
+    @PostMapping(value="back/updateMyuser.do", produces="application/json")
+    @ResponseBody
+    public Map<String, Object> updateMyuser(Myuser input, HttpServletRequest request) {
+        Myuser actor = currentUser(request);
+        boolean ok = accounts.adminUpdate(actor, input);
+        if (ok && actor.getUid().equals(input.getUid())) {
+            if (input.getPwd() != null && !input.getPwd().isEmpty()) request.getSession().invalidate();
+            else request.getSession().setAttribute("dangqianyonghu", accounts.get(actor.getUid()));
+        }
+        return result(ok);
+    }
+
+    @PostMapping(value="back/updatepwd.do", produces="application/json")
+    @ResponseBody
+    public Map<String, Object> updatepwd(Myuser input, @RequestParam("oldPwd") String oldPwd, HttpServletRequest request) {
+        boolean ok = accounts.changePassword(currentUser(request), input.getUid(), oldPwd, input.getPwd());
+        if (ok) request.getSession().invalidate();
+        return result(ok);
+    }
+
+    @GetMapping("back/topwdMyuser.do")
+    public String showMyuser(Integer uid, HttpServletRequest request) {
+        AccountService.requireOwner(currentUser(request), uid);
+        request.setAttribute("g", accounts.get(uid));
+        return "myuserpwdUpdate.jsp";
+    }
+
+    private void setUploadedPicture(Myuser input, MultipartFile file) {
+        input.setPic(file == null || file.isEmpty() ? null : "uploadimg/" + storage.storeImage(file));
+    }
+
+    private Myuser currentUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
+    }
+
+    private Map<String, Object> result(boolean ok) {
+        return Map.of("success", ok ? "success" : "error", "msg", ok ? "Êìç‰ΩúÊàêÂäü" : "Êìç‰ΩúÂ§±Ë¥•");
+    }
 }

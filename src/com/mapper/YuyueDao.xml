@@ -15,7 +15,7 @@
      <association property="fangyuan" column="fid" select="getbyfid"></association>
   </resultMap>
     <select id="getbyuid" resultType="com.pojo.Myuser">
-     select * from myuser where uid=#{uid}
+     select uid, name, sex, tel, pic, login, role from myuser where uid=#{uid}
     </select>
      <select id="getbyfid" resultType="com.pojo.Fangyuan">
      select * from fangyuan where fid=#{fid}
@@ -131,7 +131,7 @@
       #{receive,jdbcType=VARCHAR}, #{receivetime,jdbcType=TIMESTAMP}, #{status,jdbcType=VARCHAR}
       )
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Yuyue" >
+  <insert id="insertSelective" parameterType="com.pojo.Yuyue" useGeneratedKeys="true" keyProperty="yid">
     insert into yuyue
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="yid != null" >

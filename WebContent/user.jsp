@@ -55,12 +55,7 @@
         </tr>
         
         
-        <tr>
-        <th>&nbsp;密 &nbsp; &nbsp;码：</th>
-        <td>
-        <input class="inp inw" type="password" maxlength="15" value="${g.pwd }" name="pwd">
-        </td>
-        </tr>
+        
         
        <!--  <tr>
         <th valign="top">个性签名：</th>

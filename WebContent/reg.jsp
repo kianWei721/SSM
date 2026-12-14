@@ -41,7 +41,7 @@
         
         <p class="clearfix">
          	<label class="one"  for="password">登录密码：</label>
-        	<input id="password" name="pwd" type="password"   class="{required:true,rangelength:[1,20],}" value="${g.pwd }" placeholder="请输入密码" />
+        	<input id="password" name="pwd" type="password"   class="{required:true,rangelength:[1,20],}" minlength="8" maxlength="72" placeholder="至少8个字符" />
         </p>
         <p class="clearfix">
         	<label class="one" for="confirm_password">姓名：</label>

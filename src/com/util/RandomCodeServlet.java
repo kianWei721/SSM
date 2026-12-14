@@ -3,8 +3,8 @@ package com.util;
 import java.awt.*;
 import java.awt.image.*;
 import java.io.IOException;
-import javax.servlet.*;
-import javax.servlet.http.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
 public class RandomCodeServlet extends HttpServlet {
     private final int width = 105;	//图片宽度
     private final int height = 45;	//图片高度

@@ -111,7 +111,7 @@
     values (#{hid,jdbcType=INTEGER}, #{title,jdbcType=VARCHAR}, #{path,jdbcType=VARCHAR}
       )
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Hetong" >
+  <insert id="insertSelective" parameterType="com.pojo.Hetong" useGeneratedKeys="true" keyProperty="hid">
     insert into hetong
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="hid != null" >

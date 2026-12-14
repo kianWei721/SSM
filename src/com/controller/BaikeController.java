@@ -7,15 +7,15 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.BaikeDao;
 import com.dao.MyuserDao;
@@ -25,7 +25,8 @@ import com.pojo.BaikeQuery.Criteria;
 import com.pojo.Myuser;
 import com.pojo.MyuserQuery; 
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class BaikeController {
@@ -53,7 +54,7 @@ public class BaikeController {
     
     
     
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
+    /////////////////////åç«¯å¤„ç†/////////////////////////////////////////////////////////////////   
     
     
     
@@ -71,8 +72,8 @@ public class BaikeController {
 		    mq.setPageNo(baike.getCurrentPage());
 		    mq.setPageSize(baike.getSize());
 		    
-		    int count =bd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    baike.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =bd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    baike.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Baike> list=  bd.selectByExample(mq);
 		 request.setAttribute("pager",baike); 
@@ -82,47 +83,47 @@ public class BaikeController {
 	}
 	
  
-		@RequestMapping(value="back/addBaike.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
+		@RequestMapping(value="back/addBaike.do",produces="application/json")//æ·»åŠ ä¿¡æ¯
 		@ResponseBody
-	public  String  addBaike(Baike  baike ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
+	public  Map<String, Object>  addBaike(Baike  baike ,HttpServletRequest request){
+			String msg="æ“ä½œæˆåŠŸ";
 			baike.setCreatetime(new Date());
 		 int result=  bd.insertSelective(baike);
 			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
+				  msg="æ·»åŠ å¤±è´¥";
 			 }
 		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
+		 Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			   return json; 
 	        // return "result.jsp";
 	}
 		
 		
 		
 	
-		@RequestMapping(value="back/delBaike.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
+		@RequestMapping(value="back/delBaike.do",produces="application/json") //åˆ é™¤ä¿¡æ¯
 		@ResponseBody
-   public String  delBaike(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
+   public Map<String, Object>  delBaike(Integer[]  ids ,HttpServletRequest  request){
+
+			String msg="æ“ä½œæˆåŠŸ";
 			if(ids!=null&&ids.length>0){
 			try{
 				BaikeQuery gq=new BaikeQuery();
 				   gq.createCriteria().andBidIn(Arrays.asList(ids));
 				   bd.deleteByExample(gq);  
 			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
+				msg="æ•°æ®å­˜åœ¨ä¾èµ–å…³ç³»ä¸èƒ½åˆ é™¤è¯·åˆ é™¤æ–°å¢åŠ çš„ä¿¡æ¯";
 			}
 			}
 			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+			Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", msg); 
+
+			  return json;
    }
 		@RequestMapping("back/toupdateBaike.do")
    	  public String  showOneBaike(Integer bid,HttpServletRequest  request){
@@ -131,25 +132,24 @@ public class BaikeController {
 		   		     return "baikeUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateBaike.do",produces="text/html;charset=UTF-8")
+		@RequestMapping(value="back/updateBaike.do",produces="application/json")
 		@ResponseBody
-		public String  updateBaike(Baike  baike,HttpServletRequest request){ 
+		public Map<String, Object>  updateBaike(Baike  baike,HttpServletRequest request){ 
 			
 			BaikeQuery cq=new BaikeQuery();
 			    cq.createCriteria().andBidEqualTo(baike.getBid());
 			  int result=   bd.updateByExampleSelective(baike, cq);
-	          System.out.println("qqqq"); 
-			   
+
 	        //  return "redirect:showBaike.do";
 	          
 	          
 	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
+	          //å°†è¦è¢«è¿”å›åˆ°å®¢æˆ·ç«¯çš„å¯¹è±¡
+	          Map<String, Object> json = new LinkedHashMap<>();
+	          json.put("success", "success");
+	          json.put("msg", "æ“ä½œæˆåŠŸ"); 
+
+			  return json;
 		}
 	 
 		 

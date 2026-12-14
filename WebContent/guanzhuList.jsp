@@ -20,7 +20,7 @@
         <h3><a href="toshowFangyuan.do?fid=${g.fid }">${g.fangyuan.title }</a></h3>
         <div class="guantext">${g.fangyuan.type } - ${g.fangyuan.zhuangxiu } - ${g.fangyuan.status }</div>
         <div class="guantext">${g.fangyuan.huxing } | ${g.fangyuan.mianji } 平米| ${g.fangyuan.chaoxiang }</div>
-        <div class="guantext2"> <a href="delGuanzhu.do?gid=${g.gid }" class="qxgz">取消关注</a></div>
+        <div class="guantext2"> <form action="delGuanzhu.do" method="post" style="display:inline"><input type="hidden" name="gid" value="${g.gid}"><button type="submit" class="qxgz">取消关注</button></form></div>
        </dd>
        <div class="price">
         <c:if test="${g.fangyuan.type=='新房' or g.fangyuan.type=='二手房' }">   

@@ -18,9 +18,9 @@
       <dl>
        <dt><img src="images/qianyan.png"  style="height:128px; width: 190px;" /></dt>
        <dd>
-        <h3>${g.title }</h3>
+        <h3><c:out value="${g.title}"/></h3>
         <div class="guantext"></div>
-        <div class="guantext">${g.daan }</div>
+        <div class="guantext"><c:out value="${g.daan}"/></div>
         <div class="guantext2"><fmt:formatDate value="${g.createtime}" pattern="yyyy-MM-dd HH:mm:ss" />  </div>
        </dd>
        

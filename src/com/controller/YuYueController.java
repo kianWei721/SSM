@@ -9,8 +9,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.CustomDateEditor;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.dao.FangyuanDao;
 import com.dao.MyuserDao;
@@ -33,10 +33,18 @@ import com.pojo.MyuserQuery;
 import com.pojo.Yuyue;
 import com.pojo.YuyueQuery;
 
-import net.sf.json.JSONObject;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 public class YuYueController {
+    @Autowired private com.service.EstateService estate;
+
+    private Myuser actor(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session == null ? null : (Myuser) session.getAttribute("dangqianyonghu");
+    }
+
     @Autowired
 	private MyuserDao  md;
     
@@ -46,30 +54,21 @@ public class YuYueController {
     @Autowired
 	private YuyueDao  yd; 
     
-@RequestMapping(value="yuyueadd.do")//Ìí¼ÓĞÅÏ¢ 
-public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
-		String msg="²Ù×÷³É¹¦";
-		yuyue.setCreatetime(new Date());
-	 int result=   yd.insertSelective(yuyue);
-		 if(result==0){
-			  msg="Ìí¼ÓÊ§°Ü";
-		 } 
-	msg=  "<script>alert('"+msg+"')</script>"; 
-	
-	return "toshowFangyuan.do?fid="+yuyue.getFid();
-} 
-    
-    
+@org.springframework.web.bind.annotation.PostMapping("yuyueadd.do")
+    public String addfrontYuyue(Yuyue input, HttpServletRequest request) {
+        estate.requestAppointment(actor(request), input.getFid(), input.getTel(), input.getYmessage());
+        return "redirect:toshowFangyuan.do?fid=" + input.getFid();
+    }
 
-	 @RequestMapping("showmyyuyue.do")
+    @RequestMapping("showmyyuyue.do")
 		public  String  showmyyuyue( Yuyue   yuyue  ,HttpServletRequest request){
 	    	YuyueQuery  mq=new YuyueQuery();
 	    	Myuser user=  (Myuser)request.getSession().getAttribute("dangqianyonghu");
 			    if(user==null){
-			    	 request.setAttribute("message", "<script>alert('ÇëÏÈµÇÂ¼')</script>");
+			    	 request.setAttribute("message", "<script>alert('è¯·å…ˆç™»å½•')</script>");
 			    	 return "login.jsp";
 			    }
-			    mq.createCriteria().andUidEqualTo(user.getUid());//²é×Ô¼ºµÄÔ¤Ô¼ĞÅÏ¢
+			    mq.createCriteria().andUidEqualTo(user.getUid());//æŸ¥è‡ªå·±çš„é¢„çº¦ä¿¡æ¯
 			 List<Yuyue> list=  yd.selectByExample(mq); 
 			 request.setAttribute("list", list); 
 			
@@ -77,7 +76,7 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 		} 
     
     
-    /////////////////////ºó¶Ë´¦Àí/////////////////////////////////////////////////////////////////   
+    /////////////////////åç«¯å¤„ç†/////////////////////////////////////////////////////////////////   
     
     
     
@@ -93,8 +92,8 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 		    mq.setPageNo(yuyue.getCurrentPage());
 		    mq.setPageSize(yuyue.getSize());
 		    
-		    int count =yd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-		    yuyue.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+		    int count =yd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+		    yuyue.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
 		    
 		 List<Yuyue> list=  yd.selectByExample(mq);
 		 request.setAttribute("pager",yuyue); 
@@ -104,17 +103,17 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
 	}
 	
     
-    @RequestMapping("back/showMyYuyue.do")//²éÑ¯µ±Ç°¾­¼ÍÈËµÄËùÓĞÔ¤Ô¼
+    @RequestMapping("back/showMyYuyue.do")//æŸ¥è¯¢å½“å‰ç»çºªäººçš„æ‰€æœ‰é¢„çº¦
    	public  String  showMyYuyue( Yuyue   yuyue  ,HttpServletRequest request){
     	Myuser user=  (Myuser)request.getSession().getAttribute("dangqianyonghu");
 	    if(user==null){
-	    	 request.setAttribute("message", "<script>alert('ÇëÏÈµÇÂ¼')</script>");
+	    	 request.setAttribute("message", "<script>alert('è¯·å…ˆç™»å½•')</script>");
 	    	 return "login.jsp";
 	    }
-    	//²éÑ¯µ±Ç°¾­¼ÍÈËµÄ  ËùÓĞ·¿Ô´   ÇÒ×´Ì¬²»ÊÇÒÑ³É½»
+    	//æŸ¥è¯¢å½“å‰ç»çºªäººçš„  æ‰€æœ‰æˆ¿æº   ä¸”çŠ¶æ€ä¸æ˜¯å·²æˆäº¤
     	 FangyuanQuery fq=new FangyuanQuery();
     	  Criteria  fc=  fq.createCriteria();
-    	      fc.andFaburenidEqualTo(user.getUid()).andStatusNotEqualTo("ÒÑ³É½»");
+    	      fc.andFaburenidEqualTo(user.getUid()).andStatusNotEqualTo("å·²æˆäº¤");
     	      fq.or().andWeituorenidEqualTo(user.getUid());
     	 
     	  List<Fangyuan> flist=    fd.selectByExample(fq);
@@ -130,13 +129,19 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
    		     for(Fangyuan f:flist){
    		    	 ilist.add(f.getFid());
    		     }
-   		  c.andFidIn(ilist) ;
+   		  if (ilist.isEmpty()) {
+            yuyue.setTotalCount(0);
+            request.setAttribute("pager", yuyue);
+            request.setAttribute("list", java.util.List.of());
+            return "yuyuemyList.jsp";
+        }
+        c.andFidIn(ilist);
    		    
    		    mq.setPageNo(yuyue.getCurrentPage());
    		    mq.setPageSize(yuyue.getSize());
    		    
-   		    int count =yd.countByExample(mq); //²éÑ¯¼ÇÂ¼Êı
-   		    yuyue.setTotalCount(count); //ÉèÖÃ²éÑ¯³öÀ´µÄ×Ü¼ÇÂ¼ÌõÊı
+   		    int count =yd.countByExample(mq); //æŸ¥è¯¢è®°å½•æ•°
+   		    yuyue.setTotalCount(count); //è®¾ç½®æŸ¥è¯¢å‡ºæ¥çš„æ€»è®°å½•æ¡æ•°
    		    
    		 List<Yuyue> list=  yd.selectByExample(mq);
    		 request.setAttribute("pager",yuyue); 
@@ -147,75 +152,38 @@ public  String  addfrontYuyue(Yuyue  yuyue ,HttpServletRequest request){
     
     
  
-		@RequestMapping(value="back/addYuyue.do",produces="text/html;charset=UTF-8")//Ìí¼ÓĞÅÏ¢
-		@ResponseBody
-	public  String  addYuyue(Yuyue  yuyue ,HttpServletRequest request){
-			String msg="²Ù×÷³É¹¦";
-			yuyue.setCreatetime(new Date());
-		 int result=   yd.insertSelective(yuyue);
-			 if(result==0){
-				  msg="Ìí¼ÓÊ§°Ü";
-			 }
-		 
-		 JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			   return json.toString(); 
-	       
-	} 
-		
-	
-		@RequestMapping(value="back/delYuyue.do",produces="text/html;charset=UTF-8") //É¾³ıĞÅÏ¢
-		@ResponseBody
-   public String  delYuyue(Integer[]  ids ,HttpServletRequest  request){
-			System.out.println(Arrays.toString(ids));
-			String msg="²Ù×÷³É¹¦";
-			if(ids!=null&&ids.length>0){
-			try{
-				YuyueQuery gq=new YuyueQuery();
-				   gq.createCriteria().andYidIn(Arrays.asList(ids));
-				   yd.deleteByExample(gq);  
-			}catch(Exception e){
-				msg="Êı¾İ´æÔÚÒÀÀµ¹ØÏµ²»ÄÜÉ¾³ıÇëÉ¾³ıĞÂÔö¼ÓµÄĞÅÏ¢";
-			}
-			}
-			
-			JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", msg); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
-   }
-		@RequestMapping("back/toupdateYuyue.do")
+		@org.springframework.web.bind.annotation.PostMapping(value="back/addYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> addYuyue(Yuyue input, HttpServletRequest request) {
+        estate.requestAppointment(actor(request), input.getFid(), input.getTel(), input.getYmessage());
+        return Map.of("success","success","msg","é¢„çº¦å·²æäº¤");
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping(value="back/delYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> delYuyue(Integer[] ids, HttpServletRequest request) {
+        estate.cancelAll(actor(request), ids);
+        return Map.of("success","success","msg","é¢„çº¦å·²å–æ¶ˆ");
+    }
+
+    @RequestMapping("back/toupdateYuyue.do")
    	  public String  showOneYuyue(Integer yid,HttpServletRequest  request){
-			Yuyue g=    yd.selectByPrimaryKey(yid);
+			Yuyue g = estate.appointment(actor(request), yid);
 		   		     request.setAttribute("g", g);  
 		   		     return "yuyueUpdate.jsp"; 
 		}
 		
-		@RequestMapping(value="back/updateYuyue.do",produces="text/html;charset=UTF-8")
-		@ResponseBody
-		public String  updateYuyue(Yuyue  yuyue,HttpServletRequest request){ 
-			
-			YuyueQuery cq=new YuyueQuery();
-			    cq.createCriteria().andYidEqualTo(yuyue.getYid());
-			    yuyue.setReceivetime(new Date());//»Ø¸´Ê±¼ä
-			  int result=   yd.updateByExampleSelective(yuyue, cq);
-	          System.out.println("qqqq"); 
-			    
-	        
-	          //½«Òª±»·µ»Øµ½¿Í»§¶ËµÄ¶ÔÏó
-	          JSONObject json=new JSONObject();
-	          json.accumulate("success", "success");
-	          json.accumulate("msg", "²Ù×÷³É¹¦"); 
-	           System.out.println("json::"+json.toString());
-			  return json.toString();
-		}
-	 
-		 
- 
-		@InitBinder
+		@org.springframework.web.bind.annotation.PostMapping(value="back/updateYuyue.do", produces="application/json")
+    @ResponseBody
+    public Map<String,Object> updateYuyue(Yuyue input, HttpServletRequest request) {
+        com.domain.AppointmentStatus next;
+        try { next = com.domain.AppointmentStatus.from(input.getStatus()); }
+        catch (IllegalArgumentException e) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST); }
+        estate.decide(actor(request), input.getYid(), next, input.getReceive());
+        return Map.of("success","success","msg","æ“ä½œæˆåŠŸ");
+    }
+
+    @InitBinder
 		public void init(WebDataBinder binder) {
 		binder.registerCustomEditor(Date.class, new CustomDateEditor(new SimpleDateFormat("yyyy-MM-dd"), true));
 		}    	

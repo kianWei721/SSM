@@ -127,7 +127,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                                         <i class="layui-icon">&#xe640;</i>
                                       </a>
                                        <c:if  test="${u.status=='委托审核' }"  >
-                                      <a onclick="xadmin.open('审核通过','updateFangyuantongguo.do?fid=${u.fid}',600,400)" title="审核通过" href="javascript:;">
+                                      <a onclick="if(confirm('确认审核通过?')) { var f=document.createElement('form'); f.method='post'; f.action='updateFangyuantongguo.do?fid=${u.fid}'; document.body.appendChild(f); f.submit(); }" title="审核通过" href="javascript:;">
                                         <i class="iconfont">&#xe6ad;</i>
                                       </a>  
                                       </c:if>
@@ -258,7 +258,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                  var xx="";
                $.ajax({
                    url: "delFangyuan.do",
-                   type: "GET",
+                   type: "POST",
                    data: "ids="+id,
                    dataType: "json",
                    beforeSend: function ()
@@ -306,7 +306,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
     	// alert(ids.toString());
     	  $.ajax({
               url: "delMyuser.do",
-              type: "GET",
+              type: "POST",
               data: "ids="+ids.toString(),
               dataType: "json",
               beforeSend: function ()
@@ -349,7 +349,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
              var xx="";
                $.ajax({
                    url: "delFangyuan.do",
-                   type: "GET",
+                   type: "POST",
                    data: "ids="+ids.toString(),
                    dataType: "json",
                    beforeSend: function ()

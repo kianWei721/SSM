@@ -27,4 +27,8 @@ public interface MyuserDao {
     int updateByPrimaryKeySelective(Myuser record);
 
     int updateByPrimaryKey(Myuser record);
+
+    @org.apache.ibatis.annotations.Update("UPDATE myuser SET pwd = #{replacement} WHERE uid = #{uid} AND pwd = #{expected}")
+    int compareAndSetPassword(@Param("uid") Integer uid, @Param("expected") String expected,
+                              @Param("replacement") String replacement);
 }

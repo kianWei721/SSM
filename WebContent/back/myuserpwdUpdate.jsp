@@ -32,7 +32,7 @@
                         <label for="L_repass" class="layui-form-label">
                             <span class="x-red">*</span>旧密码</label>
                         <div class="layui-input-inline">
-                        <input type="hidden" id="oldpwd" value="${g.pwd }">
+                        
                             <input type="password" id="oldpass" name="oldpass"    required="" lay-verify="required" autocomplete="off" class="layui-input"></div>
                     </div>
                     <div class="layui-form-item">
@@ -65,7 +65,7 @@
                    // console.log(data);
                     //发异步，把数据提交给php
                     var ff=true;
-                    if($("#oldpwd").val()!=$("#oldpass").val()){
+                    if(!$("#oldpass").val()){
                     	alert("原密码不符");
                     	ff=false;
                     }else if($("#pwd").val()!=$("#repwd").val()){
@@ -76,49 +76,26 @@
                         alert("密码不能为空");
                     }
                     if(ff){
-                      var  vv="pwd="+$("#pwd").val()+"&uid="+${g.uid};
-                      var msg="操作成功";
-                    $.ajax({
+                      var vv = {pwd: $("#pwd").val(), oldPwd: $("#oldpass").val(), uid: ${g.uid}};
+                      $.ajax({
                         url: "updatepwd.do",
                         type: "post",
-                        data: vv ,
+                        data: vv,
                         dataType: "json",
-                        beforeSend: function ()
-                        {  //alert("beforeSend"+data);
-                          //  $("#ajax-loader").show();
-                        },
-                        error: function ()
-                        {
-                       	// alert("error"+data.msg);
-                        },
-                        complete:function (data) {
-                       	// alert("complete"+data.msg);//   $("#ajax-loader").hide();
-                        },
-                        success: function (data)
-                        {
-                        	//alert(data.msg);
-                        	msg=data.msg;
-                            
+                        error: function () { layer.msg("请求失败，请重试"); },
+                        success: function (data) {
+                            if (data.success !== "success") {
+                                layer.msg(data.msg || "修改失败");
+                                return;
+                            }
+                            layer.alert(data.msg, {icon: 6}, function() {
+                                window.parent.location.reload();
+                                parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            });
                         }
                     });
-                     
-                }else{
-                	 return false;
                 }
-                   
-                    
-                    layer.alert(msg, {
-                        icon: 6
-                    },
-                    function() { 
-                    	
-                    	window.parent.location.reload();
-                        // 获得frame索引
-                        var index = parent.layer.getFrameIndex(window.name);
-                        //关闭当前frame
-                        parent.layer.close(index);
-                    });
-                    return false;
+                return false;
                 });
 
             });</script>

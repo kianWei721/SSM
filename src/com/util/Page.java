@@ -1,65 +1,31 @@
 package com.util;
 
+/** Bounded pagination for legacy list views. */
 public class Page {
-	private int size=10;//濮ｅ繘銆夐弶鈩冩殶
-	private int currentPage=1;//瑜版挸澧犳い鍨殶
-	private int totalCount=0;//閹粯娼弫锟�
-	private int totalPage=0;//閹銆夐弫锟�
+    public static final int MAX_SIZE = 100;
+    public static final int MAX_PAGE = 1000000;
+    private int size = 10;
+    private int currentPage = 1;
+    private int totalCount;
+    private int totalPage;
 
-	//娑撳﹣绔存い锟�
-	public int getPrePage(){
-		if(currentPage-1<1){
-			return 1;
-		} else{
-			return currentPage-1;
-		}
-	}
-	//娑撳绔存い锟�
-	//${xx.prePage}
-	public int getNextPage(){
-		if(currentPage+1>totalPage){
-			return  totalPage;
-		}else{
-			return currentPage+1;
-		}
-	}
-
-	public int getSize() {
-		return size;
-	}
-	public void setSize(int size) {
-		this.size = size;
-	}
-	public int getCurrentPage() {
-		return currentPage;
-	}
-	public void setCurrentPage(int currentPage) {
-		this.currentPage = currentPage;
-	}
-	public int getTotalCount() {
-		return totalCount;
-	}
-	public void setTotalCount(int totalCount) {
-		this.totalCount = totalCount;
-		//鐠侊紕鐣� 閹銆夐弫锟�
-		if(this.totalCount%size==0){
-			totalPage=totalCount/size;
-		}else{
-			totalPage=totalCount/size+1;
-		}
-	}
-	public int getTotalPage() {
-		return totalPage;
-	}
-	public void setTotalPage(int totalPage) {
-		this.totalPage = totalPage;
-	}
-
-
-
-
-
-
-
-
+    public int getPrePage() { return Math.max(1, currentPage - 1); }
+    public int getNextPage() { return Math.max(1, Math.min(currentPage + 1, totalPage)); }
+    public int getSize() { return size; }
+    public void setSize(int size) {
+        this.size = Math.max(1, Math.min(size, MAX_SIZE));
+        recalculate();
+    }
+    public int getCurrentPage() { return currentPage; }
+    public void setCurrentPage(int currentPage) {
+        this.currentPage = Math.max(1, Math.min(currentPage, MAX_PAGE));
+    }
+    public int getTotalCount() { return totalCount; }
+    public void setTotalCount(int totalCount) {
+        this.totalCount = Math.max(0, totalCount);
+        recalculate();
+    }
+    public int getTotalPage() { return totalPage; }
+    public void setTotalPage(int totalPage) { this.totalPage = Math.max(0, totalPage); }
+    private void recalculate() { totalPage = (int) ((totalCount + (long) size - 1) / size); }
 }

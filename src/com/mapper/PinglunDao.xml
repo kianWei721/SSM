@@ -11,7 +11,7 @@
      <association property="fangyuan" column="fid" select="getbyfid"></association>
   </resultMap>
   <select id="getbyuid" resultType="com.pojo.Myuser">
-  select * from myuser where uid=#{uid}
+  select uid, name, sex, tel, pic, login, role from myuser where uid=#{uid}
   </select>
    <select id="getbyfid" resultType="com.pojo.Fangyuan">
   select * from fangyuan where fid=#{fid}
@@ -122,7 +122,7 @@
     values (#{pid,jdbcType=INTEGER}, #{fid,jdbcType=INTEGER}, #{uid,jdbcType=INTEGER}, 
       #{content,jdbcType=VARCHAR}, #{createtime,jdbcType=TIMESTAMP})
   </insert>
-  <insert id="insertSelective" parameterType="com.pojo.Pinglun" >
+  <insert id="insertSelective" parameterType="com.pojo.Pinglun" useGeneratedKeys="true" keyProperty="pid">
     insert into pinglun
     <trim prefix="(" suffix=")" suffixOverrides="," >
       <if test="pid != null" >

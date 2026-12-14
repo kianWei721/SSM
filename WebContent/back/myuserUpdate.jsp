@@ -58,9 +58,9 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
                     </div>
                       <div class="layui-form-item">
                         <label for="L_repass" class="layui-form-label">
-                            <span class="x-red">*</span>密码</label>
+                            重置密码（选填）</label>
                         <div class="layui-input-inline">
-                            <input type="text" id="L_repass" name="pwd"  value="${g.pwd }"  required="" lay-verify="" autocomplete="off" class="layui-input"></div>
+                            <input type="password" id="resetPassword" name="pwd" placeholder="留空则保持原密码" autocomplete="new-password" class="layui-input"></div>
                     </div>
                       <div class="layui-form-item">
                         <label for="L_repass" class="layui-form-label">
@@ -112,7 +112,7 @@ String basePath = request.getScheme()+"://"+request.getServerName()+":"+request.
      var form = $("#myform");
      $.ajax({
          url: form.attr("action")+"?xxx="+Math.random(),
-         type: form.attr("mathod"),
+         type: "post",
          data: form.serialize(),
          dataType: "json",
          beforeSend: function ()

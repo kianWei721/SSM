@@ -73,7 +73,7 @@ public class FangYuanController {
    		    mq.setPageSize(4);  
    		 List<Fangyuan> ershoulist=  fd.selectByExample(mq);
    		 request.setAttribute("ershoulist", ershoulist); 
-   		 request.setAttribute("ershou1", ershoulist.get(0));
+   		 request.setAttribute("ershou1", ershoulist.isEmpty() ? null : ershoulist.get(0));
    		
    		 mq=new FangyuanQuery();
    		  cc=	mq.createCriteria();  
@@ -98,9 +98,8 @@ public class FangYuanController {
 	@RequestMapping("toshowFangyuan.do")//展示房源的详细信息
  	  public String  toshowFangyuan(Integer fid,HttpServletRequest  request){ 
 			
-			Fangyuan g=    fd.selectByPrimaryKey(fid);
-			  String [] pics=  g.getPics().split(",");//按照逗号拆分
-			   List<String> piclist=Arrays.asList(pics);
+			Fangyuan g = estate.visible(actor(request), fid);
+            List<String> piclist = g.getPics() == null || g.getPics().isBlank() ? List.of() : Arrays.asList(g.getPics().split(","));
 			        request.setAttribute("piclist", piclist);//图片的集合
 		   		     request.setAttribute("g", g); 
 		   		    
@@ -121,13 +120,17 @@ public class FangYuanController {
 	//通过点击经理人 进入此方法  
 	@RequestMapping("showfrontFangyuan.do")
    	public  String  showfrontFangyuan( Integer uid, Fangyuan   fangyuan  ,HttpServletRequest request){
+        if (uid == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        Myuser current = actor(request);
+        boolean privateView = current != null && (uid.equals(current.getUid()) || com.security.AccountAccess.isAdmin(current));
        	FangyuanQuery  mq=new FangyuanQuery();
        	com.pojo.FangyuanQuery.Criteria  cc=	mq.createCriteria();  
    		    cc.andWeituorenidEqualTo(uid);//委托人是当前经济人 
    		 com.pojo.FangyuanQuery.Criteria  ccc=	mq.createCriteria(); 
    		    ccc.andFaburenidEqualTo(uid);//发布人是当前经济人  
-   		 mq.or(ccc);
-   		 mq.setOrderByClause(" createtime desc"); 
+   		 if (!privateView) { cc.andStatusEqualTo("未成交"); ccc.andStatusEqualTo("未成交"); }
+        mq.or(ccc);
+        mq.setOrderByClause(" createtime desc"); 
    		  
    		 List<Fangyuan> list=  fd.selectByExample(mq);
    		 request.setAttribute("list", list); 
@@ -203,44 +206,13 @@ public class FangYuanController {
 	
 	
 	
-		@RequestMapping("jubao.do")//举报房源
-	  public String  jubaoFangyuan(Integer fid,HttpServletRequest  request){  
-			
-			Fangyuan g=    fd.selectByPrimaryKey(fid); 
-			  String [] pics=  g.getPics().split(",");//按照逗号拆分
-			   List<String> piclist=Arrays.asList(pics);
-			        request.setAttribute("piclist", piclist);//图片的集合
-		   		     		   		     
-		   		  FangyuanQuery fq=new FangyuanQuery();//更新举报数量
-					 fq.createCriteria().andFidEqualTo(fid);
-					 Fangyuan ff=new Fangyuan();
-					 if(g.getXujiacount()==null){
-				     ff.setXujiacount(1);
-				     g.setXujiacount(1);//展示时也是+1之后的
-					 }else{
-						 ff.setXujiacount( g.getXujiacount()+1);	
-						 g.setXujiacount(g.getXujiacount()+1);
-					 }
-					 fd.updateByExampleSelective(ff, fq);
-					 request.setAttribute("g", g);  
-   
-		 //查询 展示 房源评论信息
-		   PinglunQuery  pq=new PinglunQuery();
-		       pq.createCriteria().andFidEqualTo(fid);
-		       pq.setOrderByClause(" createtime desc ");
-		       List<Pinglun> plist=  pd.selectByExample(pq);
-		   		     request.setAttribute("plist",	plist);
-		   		     
-		   		     
-		   		     return "proinfo.jsp"; 
-		}
-	
-	
-	
-	
-    
-	
-	@org.springframework.web.bind.annotation.PostMapping("addfrontFangyuan.do")
+		@org.springframework.web.bind.annotation.PostMapping("jubao.do")
+    public String jubaoFangyuan(Integer fid, HttpServletRequest request) {
+        estate.report(actor(request), fid);
+        return "redirect:toshowFangyuan.do?fid=" + fid;
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("addfrontFangyuan.do")
     public String addfrontFangyuan(@RequestParam(value="files", required=false) MultipartFile[] files, Fangyuan input, HttpServletRequest request) {
         Myuser user = com.service.EstateService.requireActor(actor(request));
         estate.publish(user, input, uploadPictures(files));

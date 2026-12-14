@@ -10,7 +10,7 @@
    </div><!--proImg/-->
    <div class="proText fr">
     <h3 class="proTitle">${g.title } </h3>
-    <img src="images/jb.png"><a style="color:red; cursor: pointer;" href="jubao.do?fid=${g.fid}"  >举报虚假</a>   <a >被举报数:${g.xujiacount}</a> 
+    <img src="images/jb.png"><form action="jubao.do" method="post" style="display:inline"><input type="hidden" name="fid" value="${g.fid}"><button type="submit" style="color:red;cursor:pointer">举报虚假</button></form>   <a >被举报数:${g.xujiacount}</a> 
     <div class="proText1">
      编号：${g.fid }<br />
   <c:if test="${g.type=='新房' or g.type=='二手房' }">   
